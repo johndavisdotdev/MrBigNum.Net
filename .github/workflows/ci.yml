@@ -68,6 +68,76 @@ jobs:
           name: native-smoke-${{ matrix.rid }}
           path: runtimes/${{ matrix.rid }}/native/
 
+  build-gmp-native:
+    name: GMP ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            rid: osx-arm64
+          - os: macos-13
+            rid: osx-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install Linux GMP build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install macOS GMP build tools
+        if: runner.os == 'macOS'
+        run: brew install mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install Windows GMP build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          path-type: inherit
+          install: >-
+            base-devel
+            mercurial
+            m4
+            autoconf
+            automake
+            libtool
+            make
+            diffutils
+            texinfo
+            mingw-w64-x86_64-gcc
+
+      - name: Restore GMP native project
+        run: dotnet msbuild gmp.makeproj -restore /p:RuntimeIdentifier=${{ matrix.rid }} /p:CustomAfterNoTargets=
+
+      - name: Build GMP native project
+        run: dotnet build gmp.makeproj --configuration Release /p:RuntimeIdentifier=${{ matrix.rid }}
+
+      - name: Upload GMP native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gmp-native-${{ matrix.rid }}
+          path: |
+            runtimes/${{ matrix.rid }}/native/libgmp*
+            runtimes/${{ matrix.rid }}/native/COPYING*
+
   build-mpir-native:
     name: MPIR ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
