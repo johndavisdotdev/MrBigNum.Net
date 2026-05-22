@@ -8,6 +8,8 @@
     <NativeConfigureScript Condition="'$(NativeConfigureScript)' == ''">$(NativeSourceDir)/configure</NativeConfigureScript>
     <NativeMakeCommand Condition="'$(NativeMakeCommand)' == ''">make</NativeMakeCommand>
     <NativeParallelism Condition="'$(NativeParallelism)' == ''">2</NativeParallelism>
-    <Msys2Shell Condition="'$(Msys2Shell)' == ''">C:\msys64\msys2_shell.cmd</Msys2Shell>
+    <Msys2Root Condition="'$(Msys2Root)' == '' and '$(MSYS2_PATH)' != ''">$(MSYS2_PATH)</Msys2Root>
+    <Msys2Root Condition="'$(Msys2Root)' == ''">C:\msys64</Msys2Root>
+    <Msys2Shell Condition="'$(Msys2Shell)' == ''">$(Msys2Root)\msys2_shell.cmd</Msys2Shell>
   </PropertyGroup>
 </Project>
