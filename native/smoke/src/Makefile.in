@@ -1,0 +1,21 @@
+CC ?= cc
+CFLAGS ?= -O2 -fPIC
+prefix = @prefix@
+srcdir = @srcdir@
+soext = @soext@
+shared_flags = @shared_flags@
+target = libmrbignum_smoke$(soext)
+
+.PHONY: all install clean
+
+all: $(target)
+
+$(target): $(srcdir)/hello.c
+	$(CC) $(CFLAGS) $(shared_flags) -o $@ $<
+
+install: $(target)
+	mkdir -p "$(prefix)"
+	cp $(target) "$(prefix)/"
+
+clean:
+	rm -f $(target)

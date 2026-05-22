@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Mpfr.Net</AssemblyName>
+    <RootNamespace>Mpfr.Net</RootNamespace>
+    <PackageId>Mpfr.Net</PackageId>
+    <Description>Placeholder managed MPFR API project for MrBigNum.Net.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+</Project>

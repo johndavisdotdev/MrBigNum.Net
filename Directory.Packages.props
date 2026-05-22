@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageVersion Include="FsCheck" Version="3.3.2" />
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="8.0.0" />
+    <PackageVersion Include="NuGetizer" Version="1.2.3" />
+    <PackageVersion Include="TUnit" Version="1.45.29" />
+  </ItemGroup>
+</Project>

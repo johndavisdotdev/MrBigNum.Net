@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Gmp.Net</AssemblyName>
+    <RootNamespace>Gmp.Net</RootNamespace>
+    <PackageId>Gmp.Net</PackageId>
+    <Description>Placeholder managed GMP API project for MrBigNum.Net.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+</Project>

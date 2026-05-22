@@ -1,0 +1,13 @@
+SPDX-License-Identifier: LGPL-3.0-or-later
+
+Copyright (c) MrBigNum.Net contributors.
+
+The managed code in this repository is licensed under the GNU Lesser General Public License, version 3.0 or later.
+
+Native binaries produced in later waves inherit the licenses of their upstream projects:
+
+- GMP: LGPL-3.0-or-later or GPL-2.0-or-later
+- MPIR: LGPL-3.0 or GPL-3.0, depending on selected build configuration
+- MPFR: LGPL-3.0-or-later
+
+Consumers must preserve the relevant notices and LGPL relinking rights for any distributed native binaries. See https://www.gnu.org/licenses/lgpl-3.0.html for the full LGPL 3.0 license text.

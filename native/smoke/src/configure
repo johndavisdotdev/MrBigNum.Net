@@ -1,0 +1,30 @@
+#!/usr/bin/env sh
+set -eu
+
+prefix=
+for arg in "$@"; do
+  case "$arg" in
+    --prefix=*) prefix=${arg#--prefix=} ;;
+  esac
+done
+
+if [ -z "$prefix" ]; then
+  echo "configure: --prefix is required" >&2
+  exit 1
+fi
+
+srcdir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+case "$(uname -s)" in
+  Darwin*) soext=.dylib; shared_flags=-dynamiclib ;;
+  MINGW*|MSYS*|CYGWIN*) soext=.dll; shared_flags=-shared ;;
+  *) soext=.so; shared_flags=-shared ;;
+esac
+
+sed \
+  -e "s|@prefix@|$prefix|g" \
+  -e "s|@srcdir@|$srcdir|g" \
+  -e "s|@soext@|$soext|g" \
+  -e "s|@shared_flags@|$shared_flags|g" \
+  "$srcdir/Makefile.in" > Makefile
+
+echo "configured mrbignum smoke native build for $soext"

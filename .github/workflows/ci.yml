@@ -1,0 +1,69 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, plan-mrbignum-linear-work]
+
+jobs:
+  build-test-native-smoke:
+    name: ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            rid: osx-arm64
+          - os: macos-13
+            rid: osx-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install Linux native build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential
+
+      - name: Install MSYS2 native build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          path-type: inherit
+          install: >-
+            base-devel
+            mingw-w64-x86_64-gcc
+
+      - name: Restore managed solution
+        run: dotnet restore MrBigNum.Net.slnx
+
+      - name: Build managed solution
+        run: dotnet build MrBigNum.Net.slnx --no-restore --configuration Release
+
+      - name: Test managed solution
+        run: dotnet test --solution MrBigNum.Net.slnx --no-build --configuration Release
+
+      - name: Build native smoke project
+        run: dotnet build native/smoke/hello.makeproj --configuration Release /p:NativeRid=${{ matrix.rid }}
+
+      - name: Upload native smoke artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-smoke-${{ matrix.rid }}
+          path: runtimes/${{ matrix.rid }}/native/

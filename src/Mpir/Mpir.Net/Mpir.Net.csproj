@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Mpir.Net</AssemblyName>
+    <RootNamespace>Mpir.Net</RootNamespace>
+    <PackageId>Mpir.Net</PackageId>
+    <Description>Placeholder managed MPIR API project for MrBigNum.Net.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+</Project>
