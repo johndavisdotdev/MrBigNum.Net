@@ -138,6 +138,71 @@ jobs:
             runtimes/${{ matrix.rid }}/native/libgmp*
             runtimes/${{ matrix.rid }}/native/COPYING*
 
+  test-gmp-native:
+    name: GMP native tests ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            rid: osx-arm64
+          - os: macos-13
+            rid: osx-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install Linux GMP build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install macOS GMP build tools
+        if: runner.os == 'macOS'
+        run: brew install mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install Windows GMP build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          path-type: inherit
+          install: >-
+            base-devel
+            mercurial
+            m4
+            autoconf
+            automake
+            libtool
+            make
+            diffutils
+            texinfo
+            mingw-w64-x86_64-gcc
+
+      - name: Restore GMP native project
+        run: dotnet msbuild gmp.makeproj -restore /p:RuntimeIdentifier=${{ matrix.rid }} /p:CustomAfterNoTargets=
+
+      - name: Build GMP native project
+        run: dotnet build gmp.makeproj --configuration Release /p:RuntimeIdentifier=${{ matrix.rid }}
+
+      - name: Test Gmp.Net.Native
+        run: dotnet test --project tests/Gmp.Net.Native.Tests/Gmp.Net.Native.Tests.csproj --configuration Release -r ${{ matrix.rid }}
+
   build-mpir-native:
     name: MPIR ${{ matrix.rid }}
     runs-on: ${{ matrix.os }}
@@ -195,3 +260,101 @@ jobs:
             runtimes/${{ matrix.rid }}/native/libmpir*
             runtimes/${{ matrix.rid }}/native/include/**
             runtimes/${{ matrix.rid }}/native/licenses/mpir/**
+
+  build-mpfr-native:
+    name: MPFR ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            rid: osx-arm64
+          - os: macos-13
+            rid: osx-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install Linux MPFR build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install macOS MPFR build tools
+        if: runner.os == 'macOS'
+        run: brew install mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install Windows MPFR build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          path-type: inherit
+          install: >-
+            base-devel
+            git
+            mercurial
+            m4
+            autoconf
+            automake
+            libtool
+            make
+            diffutils
+            texinfo
+            mingw-w64-x86_64-gcc
+
+      - name: Restore MPFR native project
+        run: dotnet msbuild native/mpfr/mpfr.makeproj -restore /p:RuntimeIdentifier=${{ matrix.rid }} /p:CustomAfterNoTargets=
+
+      - name: Build MPFR native project
+        run: dotnet build native/mpfr/mpfr.makeproj --configuration Release /p:RuntimeIdentifier=${{ matrix.rid }}
+
+      - name: Verify MPFR links to staged GMP (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          native_dir="runtimes/${{ matrix.rid }}/native"
+          if [[ "${{ matrix.rid }}" == osx-* ]]; then
+            otool -L "$native_dir/libmpfr.dylib" | tee "$native_dir/libmpfr.dylib.deps.txt"
+            grep "runtimes/${{ matrix.rid }}/native/lib/libgmp" "$native_dir/libmpfr.dylib.deps.txt"
+            ! grep -E '/opt/homebrew|/usr/local' "$native_dir/libmpfr.dylib.deps.txt"
+          else
+            LD_LIBRARY_PATH="$PWD/$native_dir/lib:$PWD/$native_dir" ldd "$native_dir/libmpfr.so" | tee "$native_dir/libmpfr.so.deps.txt"
+            grep 'libgmp' "$native_dir/libmpfr.so.deps.txt" | grep "$PWD/$native_dir"
+          fi
+
+      - name: Verify MPFR links to staged GMP (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $nativeDir = "runtimes/${{ matrix.rid }}/native"
+          $dll = Join-Path $nativeDir 'libmpfr.dll'
+          $deps = & objdump -p $dll
+          $deps | Set-Content -LiteralPath (Join-Path $nativeDir 'libmpfr.dll.deps.txt') -Encoding ascii
+          if (-not ($deps -match 'libgmp(-10)?\.dll')) { throw 'MPFR DLL does not declare a GMP DLL dependency.' }
+          if (-not ((Test-Path (Join-Path $nativeDir 'libgmp.dll')) -or (Test-Path (Join-Path $nativeDir 'bin/libgmp-10.dll')))) { throw 'Repository-built GMP DLL is missing from native output.' }
+
+      - name: Upload MPFR native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpfr-native-${{ matrix.rid }}
+          path: |
+            runtimes/${{ matrix.rid }}/native/libmpfr*
+            runtimes/${{ matrix.rid }}/native/include/mpfr/**
+            runtimes/${{ matrix.rid }}/native/licenses/mpfr/**
