@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <CustomAfterNoTargets>$(MSBuildProjectDirectory)/../../build/MrBigNum.NativeBuild.targets</CustomAfterNoTargets>
+    <NativeRid Condition="'$(NativeRid)' == ''">$(RuntimeIdentifier)</NativeRid>
+    <NativeProjectName>mpfr</NativeProjectName>
+    <MpfrVersion>4.2.2</MpfrVersion>
+    <MpfrTag>$(MpfrVersion)</MpfrTag>
+    <MpfrRepositoryUrl>https://gitlab.inria.fr/mpfr/mpfr.git</MpfrRepositoryUrl>
+    <MpfrSourceDir>$(MSBuildProjectDirectory)/../../artifacts/src/mpfr-$(MpfrVersion)</MpfrSourceDir>
+    <NativeSourceDir>$(MpfrSourceDir)</NativeSourceDir>
+    <NativeBuildRoot>$(MSBuildProjectDirectory)/build</NativeBuildRoot>
+    <MpfrStagedLibrary Condition="'$(NativeRid)' == 'win-x64'">libmpfr.dll</MpfrStagedLibrary>
+    <MpfrStagedLibrary Condition="'$(NativeRid)' == 'osx-arm64' or '$(NativeRid)' == 'osx-x64'">libmpfr.dylib</MpfrStagedLibrary>
+    <MpfrStagedLibrary Condition="'$(NativeRid)' == 'linux-x64' or '$(NativeRid)' == 'linux-arm64'">libmpfr.so</MpfrStagedLibrary>
+  </PropertyGroup>
+
+  <Import Project="../../build/MrBigNum.NativeBuild.props" />
+
+  <PropertyGroup>
+    <MpfrGmpLibrary Condition="'$(NativeRid)' == 'win-x64'">$(NativeOutDir)/libgmp.dll</MpfrGmpLibrary>
+    <MpfrGmpLibrary Condition="'$(NativeRid)' == 'osx-arm64' or '$(NativeRid)' == 'osx-x64'">$(NativeOutDir)/libgmp.dylib</MpfrGmpLibrary>
+    <MpfrGmpLibrary Condition="'$(NativeRid)' == 'linux-x64' or '$(NativeRid)' == 'linux-arm64'">$(NativeOutDir)/libgmp.so</MpfrGmpLibrary>
+    <MpfrConfigureCommon>--disable-static --enable-shared --with-pic --with-gmp=$(NativeOutDir) --libdir=$(NativeOutDir)/lib --includedir=$(NativeOutDir)/include/mpfr</MpfrConfigureCommon>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(NativeRid)' == 'osx-arm64'">
+    <ConfigureFlags>$(MpfrConfigureCommon) --host=aarch64-apple-darwin</ConfigureFlags>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(NativeRid)' == 'osx-x64'">
+    <ConfigureFlags>$(MpfrConfigureCommon) --host=x86_64-apple-darwin</ConfigureFlags>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(NativeRid)' == 'linux-x64'">
+    <ConfigureFlags>$(MpfrConfigureCommon) --host=x86_64-pc-linux-gnu</ConfigureFlags>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(NativeRid)' == 'linux-arm64'">
+    <ConfigureFlags>$(MpfrConfigureCommon) --host=aarch64-linux-gnu</ConfigureFlags>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(NativeRid)' == 'win-x64'">
+    <ConfigureFlags>$(MpfrConfigureCommon) --host=x86_64-w64-mingw32</ConfigureFlags>
+  </PropertyGroup>
+
+  <Target Name="ValidateMpfrNativeBuild" BeforeTargets="PrepareNativeBuild">
+    <Error Condition="'$(MpfrStagedLibrary)' == ''" Text="Unsupported NativeRid '$(NativeRid)'. Supported: $(SupportedRuntimeIdentifiers)" />
+  </Target>
+
+  <Target Name="AcquireMpfrSource" BeforeTargets="ConfigureNative">
+    <Error Condition="Exists('$(MpfrSourceDir)') and !Exists('$(MpfrSourceDir)/.git')" Text="$(MpfrSourceDir) exists but is not a Git checkout." />
+    <MakeDir Directories="$(MSBuildProjectDirectory)/../../artifacts/src" />
+    <Exec Condition="!Exists('$(MpfrSourceDir)/.git')" Command="git clone --no-tags --depth 1 --branch $(MpfrTag) &quot;$(MpfrRepositoryUrl)&quot; &quot;$(MpfrSourceDir)&quot;" />
+    <Exec WorkingDirectory="$(MpfrSourceDir)" Command="git fetch --force --depth 1 origin refs/tags/$(MpfrTag):refs/tags/$(MpfrTag)" />
+    <Exec WorkingDirectory="$(MpfrSourceDir)" Command="git checkout --detach $(MpfrTag)" />
+    <Exec WorkingDirectory="$(MpfrSourceDir)" Command="git reset --hard $(MpfrTag) &amp;&amp; git clean -xdf" />
+    <Exec Condition="!Exists('$(NativeConfigureScript)') and '$(OS)' != 'Windows_NT'" WorkingDirectory="$(MpfrSourceDir)" Command="sh -c 'if [ -x ./autogen.sh ]; then ./autogen.sh; else autoreconf -fi; fi; test -x configure'" />
+    <Exec Condition="!Exists('$(NativeConfigureScript)') and '$(OS)' == 'Windows_NT'" Command="&quot;$(Msys2Shell)&quot; -defterm -no-start -mingw64 -here -c &quot;cd $$(cygpath -u &apos;$(MpfrSourceDir)&apos;) &amp;&amp; if [ -x ./autogen.sh ]; then ./autogen.sh; else autoreconf -fi; fi; test -x configure&quot;" />
+  </Target>
+
+  <Target Name="EnsureMpfrGmpDependency" BeforeTargets="ConfigureNative">
+    <MSBuild Condition="!Exists('$(MpfrGmpLibrary)')" Projects="$(MSBuildProjectDirectory)/../../gmp.makeproj" Targets="Build" Properties="Configuration=$(Configuration);RuntimeIdentifier=$(NativeRid);NativeRid=$(NativeRid)" />
+    <Error Condition="!Exists('$(MpfrGmpLibrary)')" Text="MPFR requires repository-built GMP at $(MpfrGmpLibrary). Build gmp.makeproj for $(NativeRid) first." />
+  </Target>
+
+  <Target Name="StageMpfrNative" AfterTargets="InstallNative">
+    <Exec Condition="'$(OS)' != 'Windows_NT' and ('$(NativeRid)' == 'osx-arm64' or '$(NativeRid)' == 'osx-x64')" Command="bash -lc 'set -euo pipefail; for src in &quot;$(NativeOutDir)&quot;/lib/libmpfr.6.dylib &quot;$(NativeOutDir)&quot;/lib/libmpfr.dylib; do if [ -f &quot;$src&quot; ]; then cp -Lf &quot;$src&quot; &quot;$(NativeOutDir)/$(MpfrStagedLibrary)&quot;; break; fi; done; test -f &quot;$(NativeOutDir)/$(MpfrStagedLibrary)&quot;'" />
+    <Exec Condition="'$(OS)' != 'Windows_NT' and ('$(NativeRid)' == 'linux-x64' or '$(NativeRid)' == 'linux-arm64')" Command="bash -lc 'set -euo pipefail; for src in &quot;$(NativeOutDir)&quot;/lib/libmpfr.so.6* &quot;$(NativeOutDir)&quot;/lib/libmpfr.so; do if [ -f &quot;$src&quot; ]; then cp -Lf &quot;$src&quot; &quot;$(NativeOutDir)/$(MpfrStagedLibrary)&quot;; break; fi; done; test -f &quot;$(NativeOutDir)/$(MpfrStagedLibrary)&quot;'" />
+    <Copy Condition="'$(OS)' == 'Windows_NT'" SourceFiles="$(NativeOutDir)/bin/libmpfr-6.dll" DestinationFiles="$(NativeOutDir)/$(MpfrStagedLibrary)" />
+
+    <MakeDir Directories="$(NativeOutDir)/licenses/mpfr" />
+    <ItemGroup>
+      <MpfrLicenseFiles Include="$(MpfrSourceDir)/COPYING*;$(MpfrSourceDir)/LICENSE*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MpfrLicenseFiles)" DestinationFolder="$(NativeOutDir)/licenses/mpfr" />
+
+    <Exec Condition="'$(OS)' != 'Windows_NT'" Command="bash -lc 'cd &quot;$(NativeOutDir)&quot; &amp;&amp; (command -v sha256sum &gt;/dev/null &amp;&amp; sha256sum &quot;$(MpfrStagedLibrary)&quot; || shasum -a 256 &quot;$(MpfrStagedLibrary)&quot;) | tee &quot;$(MpfrStagedLibrary).sha256&quot;'" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath &apos;$(NativeOutDir)/$(MpfrStagedLibrary)&apos;).Hash.ToLowerInvariant(); $line = $hash + &apos;  $(MpfrStagedLibrary)&apos;; Set-Content -LiteralPath &apos;$(NativeOutDir)/$(MpfrStagedLibrary).sha256&apos; -Value $line -Encoding ascii; Write-Host $line&quot;" />
+  </Target>
+</Project>

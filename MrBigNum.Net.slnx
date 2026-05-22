@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/Gmp/">
     <Project Path="src/Gmp/Gmp.Net/Gmp.Net.csproj" />
+    <Project Path="src/Gmp.Net.Native/Gmp.Net.Native.csproj" />
   </Folder>
   <Folder Name="/Mpir/">
     <Project Path="src/Mpir/Mpir.Net/Mpir.Net.csproj" />
@@ -11,4 +12,5 @@
     <Project Path="src/Mpfr/Mpfr.Net/Mpfr.Net.csproj" />
   </Folder>
   <Project Path="tests/MrBigNum.Scaffold.Tests/MrBigNum.Scaffold.Tests.csproj" />
+  <Project Path="tests/Gmp.Net.Native.Tests/Gmp.Net.Native.Tests.csproj" />
 </Solution>
