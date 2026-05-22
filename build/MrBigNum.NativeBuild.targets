@@ -1,0 +1,37 @@
+<Project>
+  <PropertyGroup>
+    <CoreBuildDependsOn>$(CoreBuildDependsOn);InstallNative</CoreBuildDependsOn>
+    <CleanDependsOn>$(CleanDependsOn);CleanNative</CleanDependsOn>
+  </PropertyGroup>
+
+  <Target Name="Restore" />
+
+  <Target Name="ValidateNativeBuild">
+    <Error Condition="'$(NativeRid)' == ''" Text="NativeRid is required. Example: /p:NativeRid=linux-x64" />
+    <Error Condition="'$(NativeSourceDir)' == ''" Text="NativeSourceDir is required." />
+    <Error Condition="!$([System.String]::Copy('$(SupportedRuntimeIdentifiers)').Contains('$(NativeRid)'))" Text="Unsupported NativeRid '$(NativeRid)'. Supported: $(SupportedRuntimeIdentifiers)" />
+  </Target>
+
+  <Target Name="PrepareNativeBuild" DependsOnTargets="ValidateNativeBuild">
+    <MakeDir Directories="$(NativeBuildDir);$(NativeOutDir)" />
+  </Target>
+
+  <Target Name="ConfigureNative" DependsOnTargets="PrepareNativeBuild">
+    <Exec Condition="'$(OS)' != 'Windows_NT'" WorkingDirectory="$(NativeBuildDir)" Command="bash -lc 'sh &quot;$(NativeConfigureScript)&quot; --prefix=&quot;$(NativeOutDir)&quot; $(ConfigureFlags)'" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="&quot;$(Msys2Shell)&quot; -defterm -no-start -mingw64 -here -c &quot;cd $$(cygpath -u &apos;$(NativeBuildDir)&apos;) &amp;&amp; sh $$(cygpath -u &apos;$(NativeConfigureScript)&apos;) --prefix=$$(cygpath -u &apos;$(NativeOutDir)&apos;) $(ConfigureFlags)&quot;" />
+  </Target>
+
+  <Target Name="BuildNative" DependsOnTargets="ConfigureNative">
+    <Exec Condition="'$(OS)' != 'Windows_NT'" WorkingDirectory="$(NativeBuildDir)" Command="$(NativeMakeCommand) -j$(NativeParallelism)" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="&quot;$(Msys2Shell)&quot; -defterm -no-start -mingw64 -here -c &quot;cd $$(cygpath -u &apos;$(NativeBuildDir)&apos;) &amp;&amp; $(NativeMakeCommand) -j$(NativeParallelism)&quot;" />
+  </Target>
+
+  <Target Name="InstallNative" DependsOnTargets="BuildNative">
+    <Exec Condition="'$(OS)' != 'Windows_NT'" WorkingDirectory="$(NativeBuildDir)" Command="$(NativeMakeCommand) install" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="&quot;$(Msys2Shell)&quot; -defterm -no-start -mingw64 -here -c &quot;cd $$(cygpath -u &apos;$(NativeBuildDir)&apos;) &amp;&amp; $(NativeMakeCommand) install&quot;" />
+  </Target>
+
+  <Target Name="CleanNative">
+    <RemoveDir Directories="$(NativeBuildRoot);$(NativeOutDir)" />
+  </Target>
+</Project>

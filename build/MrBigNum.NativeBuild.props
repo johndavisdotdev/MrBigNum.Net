@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <NativeRid Condition="'$(NativeRid)' == ''">$(RuntimeIdentifier)</NativeRid>
+    <NativeProjectName Condition="'$(NativeProjectName)' == ''">$(MSBuildProjectName)</NativeProjectName>
+    <NativeBuildRoot Condition="'$(NativeBuildRoot)' == ''">$(MSBuildProjectDirectory)/build</NativeBuildRoot>
+    <NativeBuildDir Condition="'$(NativeBuildDir)' == ''">$(NativeBuildRoot)/$(NativeRid)</NativeBuildDir>
+    <NativeOutDir Condition="'$(NativeOutDir)' == ''">$(MSBuildThisFileDirectory)../runtimes/$(NativeRid)/native</NativeOutDir>
+    <NativeConfigureScript Condition="'$(NativeConfigureScript)' == ''">$(NativeSourceDir)/configure</NativeConfigureScript>
+    <NativeMakeCommand Condition="'$(NativeMakeCommand)' == ''">make</NativeMakeCommand>
+    <NativeParallelism Condition="'$(NativeParallelism)' == ''">2</NativeParallelism>
+    <Msys2Shell Condition="'$(Msys2Shell)' == ''">C:\msys64\msys2_shell.cmd</Msys2Shell>
+  </PropertyGroup>
+</Project>
