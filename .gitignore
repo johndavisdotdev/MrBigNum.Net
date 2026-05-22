@@ -4,8 +4,14 @@ node_modules/
 
 # Build outputs
 dist/
-build/
 out/
+artifacts/
+**/bin/
+**/obj/
+native/**/build/
+native/**/config.log
+native/**/Makefile
+runtimes/*/native/*
 
 # IDE
 .idea/

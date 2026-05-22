@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <CustomAfterNoTargets>$(MSBuildProjectDirectory)/../../build/MrBigNum.NativeBuild.targets</CustomAfterNoTargets>
+    <NativeProjectName>mrbignum-smoke</NativeProjectName>
+    <NativeSourceDir>$(MSBuildProjectDirectory)/src</NativeSourceDir>
+  </PropertyGroup>
+
+  <Import Project="../../build/MrBigNum.NativeBuild.props" />
+</Project>

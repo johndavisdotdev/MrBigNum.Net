@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <SupportedRuntimeIdentifiers>osx-arm64;osx-x64;linux-x64;linux-arm64;win-x64</SupportedRuntimeIdentifiers>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/johnathand-dev/MrBigNum.Net</RepositoryUrl>
+    <Authors>MrBigNum.Net contributors</Authors>
+    <Company>MrBigNum.Net contributors</Company>
+    <PackageLicenseExpression>LGPL-3.0-or-later</PackageLicenseExpression>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <TargetFrameworks>net9.0;net8.0</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <SignAssembly>false</SignAssembly>
+    <PublicSign>false</PublicSign>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj' and '$(GITHUB_ACTIONS)' == 'true'">
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
