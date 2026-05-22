@@ -45,9 +45,9 @@
   </Target>
 
   <Target Name="StageGmpNative" AfterTargets="InstallNative">
-    <Exec Condition="'$(OS)' != 'Windows_NT' and ('$(NativeRid)' == 'osx-arm64' or '$(NativeRid)' == 'osx-x64')" Command="bash -lc 'set -euo pipefail; src=$$(ls &quot;$(NativeOutDir)&quot;/lib/libgmp.10.dylib &quot;$(NativeOutDir)&quot;/lib/libgmp.dylib 2&gt;/dev/null | head -n 1); cp -Lf &quot;$$src&quot; &quot;$(NativeOutDir)/$(GmpStagedLibrary)&quot;'" />
-    <Exec Condition="'$(OS)' != 'Windows_NT' and ('$(NativeRid)' == 'linux-x64' or '$(NativeRid)' == 'linux-arm64')" Command="bash -lc 'set -euo pipefail; src=$$(ls &quot;$(NativeOutDir)&quot;/lib/libgmp.so.10* &quot;$(NativeOutDir)&quot;/lib/libgmp.so 2&gt;/dev/null | head -n 1); cp -Lf &quot;$$src&quot; &quot;$(NativeOutDir)/$(GmpStagedLibrary)&quot;'" />
-    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="&quot;$(Msys2Shell)&quot; -defterm -no-start -mingw64 -here -c &quot;cp -f $$(cygpath -u &apos;$(NativeOutDir)&apos;)/bin/libgmp-10.dll $$(cygpath -u &apos;$(NativeOutDir)&apos;)/$(GmpStagedLibrary)&quot;" />
+    <Exec Condition="'$(OS)' != 'Windows_NT' and ('$(NativeRid)' == 'osx-arm64' or '$(NativeRid)' == 'osx-x64')" Command="bash -lc 'set -euo pipefail; for src in &quot;$(NativeOutDir)&quot;/lib/libgmp.10.dylib &quot;$(NativeOutDir)&quot;/lib/libgmp.dylib; do if [ -f &quot;$src&quot; ]; then cp -Lf &quot;$src&quot; &quot;$(NativeOutDir)/$(GmpStagedLibrary)&quot;; break; fi; done; test -f &quot;$(NativeOutDir)/$(GmpStagedLibrary)&quot;'" />
+    <Exec Condition="'$(OS)' != 'Windows_NT' and ('$(NativeRid)' == 'linux-x64' or '$(NativeRid)' == 'linux-arm64')" Command="bash -lc 'set -euo pipefail; for src in &quot;$(NativeOutDir)&quot;/lib/libgmp.so.10* &quot;$(NativeOutDir)&quot;/lib/libgmp.so; do if [ -f &quot;$src&quot; ]; then cp -Lf &quot;$src&quot; &quot;$(NativeOutDir)/$(GmpStagedLibrary)&quot;; break; fi; done; test -f &quot;$(NativeOutDir)/$(GmpStagedLibrary)&quot;'" />
+    <Copy Condition="'$(OS)' == 'Windows_NT'" SourceFiles="$(NativeOutDir)/bin/libgmp-10.dll" DestinationFiles="$(NativeOutDir)/$(GmpStagedLibrary)" />
 
     <ItemGroup>
       <GmpLicenseFiles Include="$(GmpSourceDir)/COPYING*" />
@@ -55,6 +55,6 @@
     <Copy SourceFiles="@(GmpLicenseFiles)" DestinationFolder="$(NativeOutDir)" />
 
     <Exec Condition="'$(OS)' != 'Windows_NT'" Command="bash -lc 'cd &quot;$(NativeOutDir)&quot; &amp;&amp; (command -v sha256sum &gt;/dev/null &amp;&amp; sha256sum &quot;$(GmpStagedLibrary)&quot; || shasum -a 256 &quot;$(GmpStagedLibrary)&quot;) | tee &quot;$(GmpStagedLibrary).sha256&quot;'" />
-    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="&quot;$(Msys2Shell)&quot; -defterm -no-start -mingw64 -here -c &quot;cd $$(cygpath -u &apos;$(NativeOutDir)&apos;) &amp;&amp; sha256sum $(GmpStagedLibrary) | tee $(GmpStagedLibrary).sha256&quot;" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="powershell -NoProfile -ExecutionPolicy Bypass -Command &quot;$hash = (Get-FileHash -Algorithm SHA256 -LiteralPath &apos;$(NativeOutDir)/$(GmpStagedLibrary)&apos;).Hash.ToLowerInvariant(); $line = $hash + &apos;  $(GmpStagedLibrary)&apos;; Set-Content -LiteralPath &apos;$(NativeOutDir)/$(GmpStagedLibrary).sha256&apos; -Value $line -Encoding ascii; Write-Host $line&quot;" />
   </Target>
 </Project>
