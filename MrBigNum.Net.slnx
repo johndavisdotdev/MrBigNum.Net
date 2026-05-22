@@ -10,6 +10,8 @@
   </Folder>
   <Folder Name="/Mpfr/">
     <Project Path="src/Mpfr/Mpfr.Net/Mpfr.Net.csproj" />
+    <Project Path="src/Mpfr.Net.Native/Mpfr.Net.Native.csproj" />
+    <Project Path="tests/Mpfr.Net.Native.Tests/Mpfr.Net.Native.Tests.csproj" />
   </Folder>
   <Project Path="tests/MrBigNum.Scaffold.Tests/MrBigNum.Scaffold.Tests.csproj" />
   <Project Path="tests/Gmp.Net.Native.Tests/Gmp.Net.Native.Tests.csproj" />

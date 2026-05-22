@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net9.0</TargetFrameworks>
+    <AssemblyName>Mpfr.Net.Native</AssemblyName>
+    <RootNamespace>Mpfr.Net.Native</RootNamespace>
+    <PackageId>Mpfr.Net.Native</PackageId>
+    <Description>Source-generated MPFR native interop layer for MrBigNum.Net.</Description>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <Content Include="../../runtimes/$(RuntimeIdentifier)/native/libmpfr*"
+             Link="runtimes/$(RuntimeIdentifier)/native/%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             Pack="true"
+             PackagePath="runtimes/$(RuntimeIdentifier)/native/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -410,3 +410,69 @@ jobs:
             runtimes/${{ matrix.rid }}/native/libmpfr*
             runtimes/${{ matrix.rid }}/native/include/mpfr/**
             runtimes/${{ matrix.rid }}/native/licenses/mpfr/**
+
+  test-mpfr-native:
+    name: MPFR native tests ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            rid: osx-arm64
+          - os: macos-13
+            rid: osx-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install Linux MPFR build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install macOS MPFR build tools
+        if: runner.os == 'macOS'
+        run: brew install mercurial m4 autoconf automake libtool texinfo
+
+      - name: Install Windows MPFR build tools
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          path-type: inherit
+          install: >-
+            base-devel
+            git
+            mercurial
+            m4
+            autoconf
+            automake
+            libtool
+            make
+            diffutils
+            texinfo
+            mingw-w64-x86_64-gcc
+
+      - name: Restore MPFR native project
+        run: dotnet msbuild native/mpfr/mpfr.makeproj -restore /p:RuntimeIdentifier=${{ matrix.rid }} /p:CustomAfterNoTargets=
+
+      - name: Build MPFR native project
+        run: dotnet build native/mpfr/mpfr.makeproj --configuration Release /p:RuntimeIdentifier=${{ matrix.rid }}
+
+      - name: Test Mpfr.Net.Native
+        run: dotnet test --project tests/Mpfr.Net.Native.Tests/Mpfr.Net.Native.Tests.csproj --configuration Release -r ${{ matrix.rid }}
