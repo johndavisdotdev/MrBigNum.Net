@@ -67,3 +67,61 @@ jobs:
         with:
           name: native-smoke-${{ matrix.rid }}
           path: runtimes/${{ matrix.rid }}/native/
+
+  build-mpir-native:
+    name: MPIR ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            rid: osx-arm64
+          - os: macos-13
+            rid: osx-x64
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: ubuntu-24.04-arm
+            rid: linux-arm64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Install Linux MPIR build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential m4 autoconf automake libtool texinfo yasm
+
+      - name: Install macOS MPIR build tools
+        if: runner.os == 'macOS'
+        run: brew install m4 autoconf automake libtool texinfo yasm
+
+      - name: Setup MSVC for MPIR
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          toolset: 14.4
+
+      - name: Restore MPIR native project
+        run: dotnet msbuild mpir.makeproj -restore /p:RuntimeIdentifier=${{ matrix.rid }} /p:CustomAfterNoTargets=
+
+      - name: Build MPIR native project
+        run: dotnet build mpir.makeproj --configuration Release /p:RuntimeIdentifier=${{ matrix.rid }}
+
+      - name: Upload MPIR native artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpir-native-${{ matrix.rid }}
+          path: |
+            runtimes/${{ matrix.rid }}/native/libmpir*
+            runtimes/${{ matrix.rid }}/native/include/**
+            runtimes/${{ matrix.rid }}/native/licenses/mpir/**
