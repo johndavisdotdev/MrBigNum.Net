@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.Build.NoTargets/3.7.134">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <NativeRid Condition="'$(NativeRid)' == ''">$(RuntimeIdentifier)</NativeRid>
+    <NativeProjectName>mpir</NativeProjectName>
+    <NativeBuildRoot>$(MSBuildProjectDirectory)/native/mpir/build</NativeBuildRoot>
+    <NativeOutDir>$(MSBuildProjectDirectory)/runtimes/$(NativeRid)/native</NativeOutDir>
+    <MpirRepositoryUrl>https://github.com/ckormanyos/mpir.git</MpirRepositoryUrl>
+    <MpirCommit>d1592c69a75e584b57c473e3a358c60aaad7e6bc</MpirCommit>
+    <MpirSourceDir>$(NativeBuildRoot)/src</MpirSourceDir>
+    <MpirUnixBuildScript>$(MSBuildProjectDirectory)/native/mpir/build-mpir.sh</MpirUnixBuildScript>
+    <MpirWindowsBuildScript>$(MSBuildProjectDirectory)/native/mpir/build-mpir.ps1</MpirWindowsBuildScript>
+    <MpirStagedLibrary Condition="'$(NativeRid)' == 'win-x64'">libmpir.dll</MpirStagedLibrary>
+    <MpirStagedLibrary Condition="'$(NativeRid)' == 'osx-arm64' or '$(NativeRid)' == 'osx-x64'">libmpir.dylib</MpirStagedLibrary>
+    <MpirStagedLibrary Condition="'$(NativeRid)' == 'linux-x64' or '$(NativeRid)' == 'linux-arm64'">libmpir.so</MpirStagedLibrary>
+    <CoreBuildDependsOn>$(CoreBuildDependsOn);BuildMpirNative</CoreBuildDependsOn>
+    <CleanDependsOn>$(CleanDependsOn);CleanMpirNative</CleanDependsOn>
+  </PropertyGroup>
+
+  <Import Project="build/MrBigNum.NativeBuild.props" />
+
+  <Target Name="Restore" />
+
+  <Target Name="ValidateMpirNativeBuild">
+    <Error Condition="'$(NativeRid)' == ''" Text="NativeRid is required. Example: /p:RuntimeIdentifier=linux-x64" />
+    <Error Condition="'$(MpirStagedLibrary)' == ''" Text="Unsupported NativeRid '$(NativeRid)'. Supported: $(SupportedRuntimeIdentifiers)" />
+    <Error Condition="!$([System.String]::Copy('$(SupportedRuntimeIdentifiers)').Contains('$(NativeRid)'))" Text="Unsupported NativeRid '$(NativeRid)'. Supported: $(SupportedRuntimeIdentifiers)" />
+    <Error Condition="'$(OS)' == 'Windows_NT' and '$(NativeRid)' != 'win-x64'" Text="MPIR MSVC build is only supported for win-x64 on Windows runners." />
+  </Target>
+
+  <Target Name="BuildMpirNative" AfterTargets="Build" DependsOnTargets="ValidateMpirNativeBuild">
+    <MakeDir Directories="$(NativeBuildRoot);$(NativeOutDir)" />
+    <Exec Condition="'$(OS)' != 'Windows_NT'" Command="bash &quot;$(MpirUnixBuildScript)&quot; &quot;$(NativeRid)&quot; &quot;$(MpirRepositoryUrl)&quot; &quot;$(MpirCommit)&quot; &quot;$(MpirSourceDir)&quot; &quot;$(NativeBuildRoot)&quot; &quot;$(NativeOutDir)&quot; &quot;$(MpirStagedLibrary)&quot; &quot;$(NativeParallelism)&quot;" />
+    <Exec Condition="'$(OS)' == 'Windows_NT'" Command="pwsh -NoProfile -ExecutionPolicy Bypass -File &quot;$(MpirWindowsBuildScript)&quot; -Rid &quot;$(NativeRid)&quot; -RepositoryUrl &quot;$(MpirRepositoryUrl)&quot; -Commit &quot;$(MpirCommit)&quot; -SourceDir &quot;$(MpirSourceDir)&quot; -BuildRoot &quot;$(NativeBuildRoot)&quot; -OutDir &quot;$(NativeOutDir)&quot; -StagedLibrary &quot;$(MpirStagedLibrary)&quot;" />
+  </Target>
+
+  <Target Name="CleanMpirNative">
+    <RemoveDir Directories="$(NativeBuildRoot)" />
+    <Delete Files="$(NativeOutDir)/$(MpirStagedLibrary);$(NativeOutDir)/$(MpirStagedLibrary).sha256" />
+  </Target>
+</Project>
