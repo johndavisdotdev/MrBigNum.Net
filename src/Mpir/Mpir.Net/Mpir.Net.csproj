@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>net9.0</TargetFrameworks>
     <AssemblyName>Mpir.Net</AssemblyName>
     <RootNamespace>Mpir.Net</RootNamespace>
     <PackageId>Mpir.Net</PackageId>
-    <Description>Placeholder managed MPIR API project for MrBigNum.Net.</Description>
+    <Description>Managed MPIR API project for MrBigNum.Net.</Description>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Mpir.Net.Native/Mpir.Net.Native.csproj" />
+  </ItemGroup>
 </Project>
