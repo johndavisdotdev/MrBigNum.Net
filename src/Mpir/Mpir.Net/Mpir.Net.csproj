@@ -3,12 +3,29 @@
     <TargetFrameworks>net9.0</TargetFrameworks>
     <AssemblyName>Mpir.Net</AssemblyName>
     <RootNamespace>Mpir.Net</RootNamespace>
-    <PackageId>Mpir.Net</PackageId>
-    <Description>Managed MPIR API project for MrBigNum.Net.</Description>
+    <PackageId>MrBigNum.Net.Mpir</PackageId>
+    <Version>0.1.0-preview.1</Version>
+    <PackageVersion>0.1.0-preview.1</PackageVersion>
+    <IsPreRelease>true</IsPreRelease>
+    <Authors>MrBigNum.Net contributors</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/johnathand-dev/MrBigNum.Net</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/johnathand-dev/MrBigNum.Net</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>mrbignum;mpir;bignum;arbitrary-precision;native</PackageTags>
+    <Description>Managed MPIR API for MrBigNum.Net with bundled native runtime assets.</Description>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../Mpir.Net.Native/Mpir.Net.Native.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="../../../LICENSE-MIT" Pack="true" PackagePath="" />
+    <None Include="../../../runtimes/**/native/libmpir*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="../../../runtimes/**/native/licenses/mpir/**" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

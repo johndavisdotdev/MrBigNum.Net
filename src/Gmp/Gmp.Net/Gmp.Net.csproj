@@ -4,12 +4,29 @@
     <TargetFramework>net9.0</TargetFramework>
     <AssemblyName>Gmp.Net</AssemblyName>
     <RootNamespace>Gmp.Net</RootNamespace>
-    <PackageId>Gmp.Net</PackageId>
-    <Description>Managed GMP API project for MrBigNum.Net.</Description>
+    <PackageId>MrBigNum.Net.Gmp</PackageId>
+    <Version>0.1.0-preview.1</Version>
+    <PackageVersion>0.1.0-preview.1</PackageVersion>
+    <IsPreRelease>true</IsPreRelease>
+    <Authors>MrBigNum.Net contributors</Authors>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/johnathand-dev/MrBigNum.Net</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/johnathand-dev/MrBigNum.Net</PackageProjectUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>mrbignum;gmp;bignum;arbitrary-precision;native</PackageTags>
+    <Description>Managed GMP API for MrBigNum.Net with bundled native runtime assets.</Description>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="../../Gmp.Net.Native/Gmp.Net.Native.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="../../../LICENSE-MIT" Pack="true" PackagePath="" />
+    <None Include="../../../runtimes/**/native/libgmp*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="../../../runtimes/**/native/COPYING*" Pack="true" PackagePath="runtimes/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
