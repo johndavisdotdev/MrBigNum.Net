@@ -53,6 +53,75 @@ public sealed class MpfrFloatTests
     }
 
     [Test]
+    public async Task ExplicitRoundingModesRoundInexactDivisionAndReturnTernary()
+    {
+        using var one = new MpfrFloat(1L);
+        using var three = new MpfrFloat(3L);
+
+        foreach (var rounding in AllRoundingModes())
+        {
+            using var rounded = MpfrFloat.Divide(one, three, rounding, out _);
+
+            await Assert.That(double.IsFinite(rounded.ToDouble())).IsTrue();
+        }
+
+        using var towardZero = MpfrFloat.Divide(one, three, MpfrRounding.RNDZ, out _);
+        using var towardNegative = MpfrFloat.Divide(one, three, MpfrRounding.RNDD, out _);
+        using var towardPositive = MpfrFloat.Divide(one, three, MpfrRounding.RNDU, out _);
+        using var awayFromZero = MpfrFloat.Divide(one, three, MpfrRounding.RNDA, out _);
+
+        await Assert.That(towardZero.ToDouble()).IsEqualTo(towardNegative.ToDouble());
+        await Assert.That(towardPositive.ToDouble()).IsEqualTo(awayFromZero.ToDouble());
+        await Assert.That(towardNegative.ToDouble()).IsLessThan(towardPositive.ToDouble());
+    }
+
+    [Test]
+    public async Task TernarySignMatchesDirectedInexactRounding()
+    {
+        using var one = new MpfrFloat(1L);
+        using var three = new MpfrFloat(3L);
+        using var roundedUp = MpfrFloat.Divide(one, three, MpfrRounding.RNDU, out var upTernary);
+        using var roundedDown = MpfrFloat.Divide(one, three, MpfrRounding.RNDD, out var downTernary);
+
+        await Assert.That(upTernary).IsGreaterThan(0);
+        await Assert.That(downTernary).IsLessThan(0);
+        await Assert.That(roundedDown.ToDouble()).IsLessThan(roundedUp.ToDouble());
+    }
+
+    [Test]
+    public async Task FlagsCanBeClearedAndObserveInexactAndOverflow()
+    {
+        try
+        {
+            using var one = new MpfrFloat(1L);
+            using var three = new MpfrFloat(3L);
+
+            MpfrFlags.ClearAll();
+            using var inexact = MpfrFloat.Divide(one, three, MpfrRounding.RNDN, out var ternary);
+
+            await Assert.That(ternary == 0).IsFalse();
+            await Assert.That(MpfrFlags.Inexact).IsTrue();
+
+            MpfrFlags.ClearAll();
+            await AssertNoFlags(MpfrFlags.Snapshot());
+
+            using var overflow = new MpfrFloat();
+            overflow.Assign("1e999999999999999999999999999999999999999999", MpfrRounding.RNDN, out _);
+            var snapshot = MpfrFlags.Snapshot();
+
+            await Assert.That(snapshot.Overflow).IsTrue();
+            await Assert.That(snapshot.Inexact).IsTrue();
+
+            MpfrFlags.ClearAll();
+            await AssertNoFlags(MpfrFlags.Snapshot());
+        }
+        finally
+        {
+            MpfrFlags.ClearAll();
+        }
+    }
+
+    [Test]
     public async Task ComparisonOperatorsUseMpfrComparison()
     {
         using var two = new MpfrFloat(2L);
@@ -90,5 +159,25 @@ public sealed class MpfrFloatTests
 
         await Assert.That(value.IsDisposed).IsTrue();
         await Assert.That(threw).IsTrue();
+    }
+
+    private static IEnumerable<MpfrRounding> AllRoundingModes()
+    {
+        yield return MpfrRounding.RNDN;
+        yield return MpfrRounding.RNDZ;
+        yield return MpfrRounding.RNDU;
+        yield return MpfrRounding.RNDD;
+        yield return MpfrRounding.RNDA;
+        yield return MpfrRounding.RNDF;
+    }
+
+    private static async Task AssertNoFlags(MpfrFlagsSnapshot snapshot)
+    {
+        await Assert.That(snapshot.Inexact).IsFalse();
+        await Assert.That(snapshot.Overflow).IsFalse();
+        await Assert.That(snapshot.Underflow).IsFalse();
+        await Assert.That(snapshot.DivByZero).IsFalse();
+        await Assert.That(snapshot.NaN).IsFalse();
+        await Assert.That(snapshot.ERange).IsFalse();
     }
 }

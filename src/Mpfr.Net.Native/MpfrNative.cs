@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Mpfr.Net.Native;
 
@@ -26,23 +27,23 @@ public static partial class MpfrNative
     /// <param name="destination">The initialized destination value.</param>
     /// <param name="source">The initialized source value.</param>
     /// <param name="roundingMode">The MPFR rounding mode integer.</param>
-    public static void Set(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    public static int Set(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(source);
 
-        _ = mpfr_set(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+        return mpfr_set(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Sets an initialized MPFR value from a double.</summary>
     /// <param name="destination">The initialized destination value.</param>
     /// <param name="value">The value to assign.</param>
     /// <param name="roundingMode">The MPFR rounding mode integer.</param>
-    public static void SetDouble(MpfrFloatHandle destination, double value, int roundingMode)
+    public static int SetDouble(MpfrFloatHandle destination, double value, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
 
-        _ = mpfr_set_d(ref destination.DangerousGetReference(), value, roundingMode);
+        return mpfr_set_d(ref destination.DangerousGetReference(), value, roundingMode);
     }
 
     /// <summary>Sets an initialized MPFR value from a string.</summary>
@@ -51,84 +52,87 @@ public static partial class MpfrNative
     /// <param name="numericBase">The numeric base used by MPFR.</param>
     /// <param name="roundingMode">The MPFR rounding mode integer.</param>
     /// <exception cref="FormatException"><paramref name="value" /> is not valid for MPFR.</exception>
-    public static void SetString(MpfrFloatHandle destination, string value, int numericBase, int roundingMode)
+    public static int SetString(MpfrFloatHandle destination, string value, int numericBase, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(value);
         ArgumentOutOfRangeException.ThrowIfLessThan(numericBase, 2);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(numericBase, 62);
 
-        if (mpfr_set_str(ref destination.DangerousGetReference(), value, numericBase, roundingMode) != 0)
+        var ternary = SetStringFromUtf8(destination, value, numericBase, roundingMode);
+        if (ternary.ParseFailed)
         {
             throw new FormatException("The value is not a valid MPFR floating-point string.");
         }
+
+        return ternary.Value;
     }
 
     /// <summary>Adds two initialized MPFR values.</summary>
-    public static void Add(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
+    public static int Add(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
 
-        _ = mpfr_add(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
+        return mpfr_add(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Subtracts two initialized MPFR values.</summary>
-    public static void Subtract(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
+    public static int Subtract(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
 
-        _ = mpfr_sub(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
+        return mpfr_sub(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Multiplies two initialized MPFR values.</summary>
-    public static void Multiply(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
+    public static int Multiply(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
 
-        _ = mpfr_mul(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
+        return mpfr_mul(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Divides two initialized MPFR values.</summary>
-    public static void Divide(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
+    public static int Divide(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(left);
         ArgumentNullException.ThrowIfNull(right);
 
-        _ = mpfr_div(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
+        return mpfr_div(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Calculates the square root of an initialized MPFR value.</summary>
-    public static void Sqrt(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    public static int Sqrt(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(source);
 
-        _ = mpfr_sqrt(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+        return mpfr_sqrt(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Negates an initialized MPFR value.</summary>
-    public static void Negate(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    public static int Negate(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(source);
 
-        _ = mpfr_neg(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+        return mpfr_neg(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Calculates the absolute value of an initialized MPFR value.</summary>
-    public static void Abs(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    public static int Abs(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
     {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentNullException.ThrowIfNull(source);
 
-        _ = mpfr_abs(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+        return mpfr_abs(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
     }
 
     /// <summary>Compares two initialized MPFR values.</summary>
@@ -187,6 +191,27 @@ public static partial class MpfrNative
 
     internal static void Clear(ref __mpfr_struct value) => mpfr_clear(ref value);
 
+    /// <summary>Clears all MPFR floating-point exception flags.</summary>
+    public static void ClearFlags() => mpfr_clear_flags();
+
+    /// <summary>Gets whether MPFR's inexact flag is set.</summary>
+    public static bool GetInexactFlag() => mpfr_inexflag_p() != 0;
+
+    /// <summary>Gets whether MPFR's overflow flag is set.</summary>
+    public static bool GetOverflowFlag() => mpfr_overflow_p() != 0;
+
+    /// <summary>Gets whether MPFR's underflow flag is set.</summary>
+    public static bool GetUnderflowFlag() => mpfr_underflow_p() != 0;
+
+    /// <summary>Gets whether MPFR's divide-by-zero flag is set.</summary>
+    public static bool GetDivByZeroFlag() => mpfr_divby0_p() != 0;
+
+    /// <summary>Gets whether MPFR's NaN flag is set.</summary>
+    public static bool GetNaNFlag() => mpfr_nanflag_p() != 0;
+
+    /// <summary>Gets whether MPFR's range-error flag is set.</summary>
+    public static bool GetERangeFlag() => mpfr_erangeflag_p() != 0;
+
     [LibraryImport(LibraryName, EntryPoint = "mpfr_get_default_prec")]
     private static partial CLong mpfr_get_default_prec();
 
@@ -196,8 +221,8 @@ public static partial class MpfrNative
     [LibraryImport(LibraryName, EntryPoint = "mpfr_set_d")]
     private static partial int mpfr_set_d(ref __mpfr_struct destination, double value, int roundingMode);
 
-    [LibraryImport(LibraryName, EntryPoint = "mpfr_set_str", StringMarshalling = StringMarshalling.Utf8)]
-    private static partial int mpfr_set_str(ref __mpfr_struct destination, string value, int numericBase, int roundingMode);
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_strtofr")]
+    private static unsafe partial int mpfr_strtofr(ref __mpfr_struct destination, byte* value, byte** endPointer, int numericBase, int roundingMode);
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_add")]
     private static partial int mpfr_add(ref __mpfr_struct destination, ref __mpfr_struct left, ref __mpfr_struct right, int roundingMode);
@@ -247,6 +272,27 @@ public static partial class MpfrNative
     [LibraryImport(LibraryName, EntryPoint = "mpfr_set_default_prec")]
     private static partial void mpfr_set_default_prec(CLong precisionBits);
 
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_clear_flags")]
+    private static partial void mpfr_clear_flags();
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_inexflag_p")]
+    private static partial int mpfr_inexflag_p();
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_overflow_p")]
+    private static partial int mpfr_overflow_p();
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_underflow_p")]
+    private static partial int mpfr_underflow_p();
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_divby0_p")]
+    private static partial int mpfr_divby0_p();
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_nanflag_p")]
+    private static partial int mpfr_nanflag_p();
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_erangeflag_p")]
+    private static partial int mpfr_erangeflag_p();
+
     private static string FormatBase10Digits(string digits, long exponent)
     {
         var isNegative = digits[0] == '-';
@@ -277,6 +323,25 @@ public static partial class MpfrNative
         }
 
         return isNegative ? "-" + unsignedResult : unsignedResult;
+    }
+
+    private static unsafe (int Value, bool ParseFailed) SetStringFromUtf8(
+        MpfrFloatHandle destination,
+        string value,
+        int numericBase,
+        int roundingMode)
+    {
+        var byteCount = Encoding.UTF8.GetByteCount(value);
+        Span<byte> utf8Value = byteCount <= 256 ? stackalloc byte[byteCount + 1] : new byte[byteCount + 1];
+        var written = Encoding.UTF8.GetBytes(value, utf8Value);
+        utf8Value[written] = 0;
+
+        fixed (byte* valuePointer = utf8Value)
+        {
+            byte* endPointer;
+            var ternary = mpfr_strtofr(ref destination.DangerousGetReference(), valuePointer, &endPointer, numericBase, roundingMode);
+            return (ternary, endPointer == valuePointer || *endPointer != 0);
+        }
     }
 
     private static bool IsZero(string digits)
