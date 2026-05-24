@@ -11,7 +11,7 @@ namespace Mpfr.Net;
 /// <see cref="MpfrRounding" /> use MPFR round-to-nearest-even (<see cref="MpfrRounding.RNDN" />);
 /// use the explicit overloads to choose another mode and inspect MPFR's ternary return value.
 /// </remarks>
-public sealed class MpfrFloat : IDisposable, IComparable<MpfrFloat>, IEquatable<MpfrFloat>
+public sealed partial class MpfrFloat : IDisposable, IComparable<MpfrFloat>, IEquatable<MpfrFloat>
 {
     private const MpfrRounding DefaultRounding = MpfrRounding.RNDN;
     private const int DefaultStringBase = 10;
