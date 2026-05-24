@@ -1,30 +1,52 @@
 # MrBigNum.Net
 
-MrBigNum.Net will provide three separate managed .NET APIs over arbitrary-precision native math libraries:
+MrBigNum.Net provides three separate managed .NET APIs over arbitrary-precision native math libraries:
 
-- `Gmp.Net`
-- `Mpir.Net`
-- `Mpfr.Net`
+- `MrBigNum.Net.Gmp` — managed GMP integer/rational/random APIs.
+- `MrBigNum.Net.Mpir` — managed MPIR integer/rational/random APIs.
+- `MrBigNum.Net.Mpfr` — managed MPFR floating-point APIs.
 
-This repository currently contains the Wave 0 scaffold only: solution layout, shared MSBuild conventions, a reusable native `.makeproj` template, TUnit test conventions, and CI plumbing. Native GMP/MPIR/MPFR source clones, P/Invoke declarations, and public managed API implementations land in later waves.
+The wrapper code is licensed under MIT. The bundled native libraries keep their upstream LGPLv3-family licenses.
+
+## License notice for native dependencies
+
+**I AM NOT A LAWYER / THIS IS NOT LEGAL ADVICE, but take notice:** these packages bundle native LGPLv3-family libraries. Dynamic-link redistribution is generally OK for many commercial and non-commercial uses when you preserve notices and relinking rights. Static-link redistribution generally requires source/object disclosure obligations so recipients can relink or modify the LGPL component. You are responsible for verifying your own use case, distribution model, and license obligations before shipping an application that uses these packages.
+
+## Install
+
+```bash
+dotnet add package MrBigNum.Net.Gmp --version 0.1.0-preview.1
+dotnet add package MrBigNum.Net.Mpir --version 0.1.0-preview.1
+dotnet add package MrBigNum.Net.Mpfr --version 0.1.0-preview.1
+```
+
+## Native runtime assets
+
+NuGet packages include native binaries under `runtimes/<rid>/native/` for these release RIDs:
+
+- `osx-arm64`
+- `osx-x64`
+- `linux-x64`
+- `linux-arm64`
+- `win-x64`
+
+Local development may only have the host RID populated. The release workflow builds all five RID native artifacts before packing.
 
 ## Repository layout
 
-- `MrBigNum.Net.slnx` — root SLNX solution.
-- `src/Gmp/Gmp.Net` — placeholder managed package project for GMP.
-- `src/Mpir/Mpir.Net` — placeholder managed package project for MPIR.
-- `src/Mpfr/Mpfr.Net` — placeholder managed package project for MPFR.
-- `tests/MrBigNum.Scaffold.Tests` — minimal TUnit project establishing test conventions.
+- `src/Gmp/Gmp.Net` — managed GMP package project.
+- `src/Mpir/Mpir.Net` — managed MPIR package project.
+- `src/Mpfr/Mpfr.Net` — managed MPFR package project.
+- `src/*.Net.Native` — source-generated P/Invoke projects.
+- `runtimes/<rid>/native/` — staged native libraries used by tests and NuGet packing.
 - `build/MrBigNum.NativeBuild.*` — reusable MSBuild native-build template imports.
-- `native/smoke/hello.makeproj` — hello-world native smoke project proving the template.
 
 ## Verify locally
 
 ```bash
-dotnet restore MrBigNum.Net.slnx
-dotnet build MrBigNum.Net.slnx --no-restore
-dotnet test --solution MrBigNum.Net.slnx --no-build
-dotnet build native/smoke/hello.makeproj /p:NativeRid=osx-arm64
+dotnet build MrBigNum.Net.slnx
+dotnet test --solution MrBigNum.Net.slnx
+dotnet pack -c Release src/Gmp/Gmp.Net/Gmp.Net.csproj
+dotnet pack -c Release src/Mpir/Mpir.Net/Mpir.Net.csproj
+dotnet pack -c Release src/Mpfr/Mpfr.Net/Mpfr.Net.csproj
 ```
-
-Use the RID that matches your local host for the native smoke command. Wave 0 CI covers `osx-arm64`, `osx-x64`, `linux-x64`, `linux-arm64`, and `win-x64`.
