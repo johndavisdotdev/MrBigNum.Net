@@ -67,6 +67,65 @@ internal static unsafe partial class MpirNativeMethods
     internal static byte* Export(byte* destination, out nuint count, int order, nuint size, int endian, nuint nails, ref __mpz_struct source) =>
         __gmpz_export(destination, out count, order, size, endian, nails, ref source);
 
+    internal static void Gcd(ref __mpz_struct result, ref __mpz_struct left, ref __mpz_struct right) => __gmpz_gcd(ref result, ref left, ref right);
+
+    internal static void Lcm(ref __mpz_struct result, ref __mpz_struct left, ref __mpz_struct right) => __gmpz_lcm(ref result, ref left, ref right);
+
+    internal static int Jacobi(ref __mpz_struct numerator, ref __mpz_struct denominator) => __gmpz_jacobi(ref numerator, ref denominator);
+
+    internal static int Legendre(ref __mpz_struct numerator, ref __mpz_struct prime) => __gmpz_legendre(ref numerator, ref prime);
+
+    internal static int ProbablePrime(ref __mpz_struct value, int repetitions) => __gmpz_probab_prime_p(ref value, repetitions);
+
+    internal static void NextPrime(ref __mpz_struct result, ref __mpz_struct value) => __gmpz_nextprime(ref result, ref value);
+
+    internal static void Sqrt(ref __mpz_struct result, ref __mpz_struct value) => __gmpz_sqrt(ref result, ref value);
+
+    internal static void SqrtRemainder(ref __mpz_struct root, ref __mpz_struct remainder, ref __mpz_struct value) => __gmpz_sqrtrem(ref root, ref remainder, ref value);
+
+    internal static int Root(ref __mpz_struct result, ref __mpz_struct value, ulong degree) => OperatingSystem.IsWindows()
+        ? __gmpz_root_win(ref result, ref value, checked((uint)degree))
+        : __gmpz_root_unix(ref result, ref value, checked((nuint)degree));
+
+    internal static void RootRemainder(ref __mpz_struct root, ref __mpz_struct remainder, ref __mpz_struct value, ulong degree)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            __gmpz_rootrem_win(ref root, ref remainder, ref value, checked((uint)degree));
+            return;
+        }
+
+        __gmpz_rootrem_unix(ref root, ref remainder, ref value, checked((nuint)degree));
+    }
+
+    internal static int Invert(ref __mpz_struct result, ref __mpz_struct value, ref __mpz_struct modulus) => __gmpz_invert(ref result, ref value, ref modulus);
+
+    internal static void Factorial(ref __mpz_struct result, ulong value)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            __gmpz_fac_ui_win(ref result, checked((uint)value));
+            return;
+        }
+
+        __gmpz_fac_ui_unix(ref result, checked((nuint)value));
+    }
+
+    internal static void Binomial(ref __mpz_struct result, ref __mpz_struct n, ulong k)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            __gmpz_bin_ui_win(ref result, ref n, checked((uint)k));
+            return;
+        }
+
+        __gmpz_bin_ui_unix(ref result, ref n, checked((nuint)k));
+    }
+
+    internal static int PerfectPower(ref __mpz_struct value) => __gmpz_perfect_power_p(ref value);
+
+    internal static int PerfectSquare(ref __mpz_struct value) => __gmpz_perfect_square_p(ref value);
+
     internal static void RationalInit(ref __mpq_struct value) => __gmpq_init(ref value);
 
     internal static void RationalClear(ref __mpq_struct value) => __gmpq_clear(ref value);
@@ -216,6 +275,63 @@ internal static unsafe partial class MpirNativeMethods
 
     [LibraryImport(LibraryName, EntryPoint = "__gmpz_export")]
     private static partial byte* __gmpz_export(byte* destination, out nuint count, int order, nuint size, int endian, nuint nails, ref __mpz_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_gcd")]
+    private static partial void __gmpz_gcd(ref __mpz_struct result, ref __mpz_struct left, ref __mpz_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_lcm")]
+    private static partial void __gmpz_lcm(ref __mpz_struct result, ref __mpz_struct left, ref __mpz_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_jacobi")]
+    private static partial int __gmpz_jacobi(ref __mpz_struct numerator, ref __mpz_struct denominator);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_legendre")]
+    private static partial int __gmpz_legendre(ref __mpz_struct numerator, ref __mpz_struct prime);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_probab_prime_p")]
+    private static partial int __gmpz_probab_prime_p(ref __mpz_struct value, int repetitions);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_nextprime")]
+    private static partial void __gmpz_nextprime(ref __mpz_struct result, ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_sqrt")]
+    private static partial void __gmpz_sqrt(ref __mpz_struct result, ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_sqrtrem")]
+    private static partial void __gmpz_sqrtrem(ref __mpz_struct root, ref __mpz_struct remainder, ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_root")]
+    private static partial int __gmpz_root_unix(ref __mpz_struct result, ref __mpz_struct value, nuint degree);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_root")]
+    private static partial int __gmpz_root_win(ref __mpz_struct result, ref __mpz_struct value, uint degree);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_rootrem")]
+    private static partial void __gmpz_rootrem_unix(ref __mpz_struct root, ref __mpz_struct remainder, ref __mpz_struct value, nuint degree);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_rootrem")]
+    private static partial void __gmpz_rootrem_win(ref __mpz_struct root, ref __mpz_struct remainder, ref __mpz_struct value, uint degree);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_invert")]
+    private static partial int __gmpz_invert(ref __mpz_struct result, ref __mpz_struct value, ref __mpz_struct modulus);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_fac_ui")]
+    private static partial void __gmpz_fac_ui_unix(ref __mpz_struct result, nuint value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_fac_ui")]
+    private static partial void __gmpz_fac_ui_win(ref __mpz_struct result, uint value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_bin_ui")]
+    private static partial void __gmpz_bin_ui_unix(ref __mpz_struct result, ref __mpz_struct n, nuint k);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_bin_ui")]
+    private static partial void __gmpz_bin_ui_win(ref __mpz_struct result, ref __mpz_struct n, uint k);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_perfect_power_p")]
+    private static partial int __gmpz_perfect_power_p(ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_perfect_square_p")]
+    private static partial int __gmpz_perfect_square_p(ref __mpz_struct value);
 
     [LibraryImport(LibraryName, EntryPoint = "__gmpq_init")]
     private static partial void __gmpq_init(ref __mpq_struct value);
