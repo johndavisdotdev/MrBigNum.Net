@@ -9,6 +9,7 @@
     <Project Path="src/Mpir/Mpir.Net/Mpir.Net.csproj" />
     <Project Path="src/Mpir.Net.Native/Mpir.Net.Native.csproj" />
     <Project Path="tests/Mpir.Net.Tests/Mpir.Net.Tests.csproj" />
+    <Project Path="tests/Mpir.Net.E2ETests/Mpir.Net.E2ETests.csproj" />
     <Project Path="tests/Mpir.Net.Native.Tests/Mpir.Net.Native.Tests.csproj" />
   </Folder>
   <Folder Name="/Mpfr/">
