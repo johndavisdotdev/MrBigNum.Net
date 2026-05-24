@@ -18,6 +18,16 @@ Console.WriteLine(sum.ToString()); // 3.25
 
 New `MpfrFloat` instances use `MpfrEnvironment.DefaultPrecision`. Operations that do not accept a rounding argument use MPFR round-to-nearest-even (`MpfrRounding.RNDN`). Use the explicit overloads when you need a different rounding mode or the MPFR ternary result.
 
+## R.2 architectural decision
+
+Project decision R.2 deliberately ships three namespace-isolated managed APIs: `Gmp.Net`, `Mpir.Net`, and `Mpfr.Net`. `MpfrFloat` does not share a base class, backend abstraction, or numeric wrapper hierarchy with `GmpInteger` or `MpirInteger`.
+
+That isolation is intentional. MPFR is a floating-point library with precision policy, explicit rounding modes, ternary exactness results, floating-point flags, and transcendental functions; those semantics do not fit cleanly into GMP/MPIR integer-style APIs.
+
+The trade-off is literal fidelity to the native MPFR surface over a shared abstraction. Examples in this file should name `MpfrFloat`, `MpfrRounding`, and `MpfrEnvironment` directly rather than smoothing them into a lowest-common-denominator big-number API.
+
+For the sibling APIs under the same R.2 decision, see `src/Gmp/Gmp.Net/SKILL.md` and `src/Mpir/Mpir.Net/SKILL.md`. Keep cross-library conversion explicit at application boundaries instead of adding project references or shared parent types between the three libraries.
+
 ## MpfrRounding semantics
 
 `MpfrRounding` maps directly to MPFR rounding constants. The four most common modes are nearest, toward zero, toward +∞, and toward -∞; the managed enum also exposes MPFR's away-from-zero and faithful modes.
