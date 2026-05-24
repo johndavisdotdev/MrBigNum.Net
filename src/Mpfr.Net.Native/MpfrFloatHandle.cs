@@ -9,16 +9,15 @@ public sealed class MpfrFloatHandle : SafeHandle
 
     /// <summary>Initializes a new MPFR value with MPFR's process-wide default precision.</summary>
     public MpfrFloatHandle()
-        : this(MpfrNative.GetDefaultPrecision())
+        : this(MpfrNative.GetDefaultPrecisionNative())
     {
     }
 
     /// <summary>Initializes a new MPFR value with the requested precision.</summary>
     /// <param name="precisionBits">Precision in bits.</param>
     public MpfrFloatHandle(int precisionBits)
-        : this(new CLong(precisionBits))
+        : this(ToNativePrecision(precisionBits))
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(precisionBits);
     }
 
     private MpfrFloatHandle(CLong precisionBits)
@@ -61,5 +60,11 @@ public sealed class MpfrFloatHandle : SafeHandle
     private void ThrowIfDisposed()
     {
         ObjectDisposedException.ThrowIf(IsClosed || IsInvalid, this);
+    }
+
+    private static CLong ToNativePrecision(int precisionBits)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(precisionBits);
+        return new CLong(precisionBits);
     }
 }

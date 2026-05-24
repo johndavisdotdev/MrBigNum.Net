@@ -7,10 +7,9 @@ namespace Mpfr.Net;
 /// Represents one managed MPFR floating-point value.
 /// </summary>
 /// <remarks>
-/// New values are initialized with <c>mpfr_get_default_prec</c>. Overloads without an explicit
+/// New values are initialized with <see cref="MpfrEnvironment.DefaultPrecision" />. Overloads without an explicit
 /// <see cref="MpfrRounding" /> use MPFR round-to-nearest-even (<see cref="MpfrRounding.RNDN" />);
 /// use the explicit overloads to choose another mode and inspect MPFR's ternary return value.
-/// TODO(JOH-336): replace the default-precision policy with the lifecycle/precision policy.
 /// </remarks>
 public sealed class MpfrFloat : IDisposable, IComparable<MpfrFloat>, IEquatable<MpfrFloat>
 {
@@ -22,7 +21,7 @@ public sealed class MpfrFloat : IDisposable, IComparable<MpfrFloat>, IEquatable<
     /// <summary>Initializes a new value to zero using MPFR's default precision.</summary>
     public MpfrFloat()
     {
-        _handle = new MpfrFloatHandle();
+        _handle = new MpfrFloatHandle(MpfrEnvironment.DefaultPrecision);
         Assign(0L);
     }
 
