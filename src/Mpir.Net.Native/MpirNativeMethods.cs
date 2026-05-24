@@ -47,9 +47,25 @@ internal static unsafe partial class MpirNativeMethods
 
     internal static int CompareUnsigned(ref __mpz_struct left, ulong right) => __gmpz_cmp_ui(ref left, right);
 
+    internal static ulong GetUnsigned(ref __mpz_struct value) => __gmpz_get_ui(ref value);
+
+    internal static long GetSigned(ref __mpz_struct value) => __gmpz_get_si(ref value);
+
+    internal static double GetDouble(ref __mpz_struct value) => __gmpz_get_d(ref value);
+
+    internal static int SetString(ref __mpz_struct destination, string value, int numberBase) => __gmpz_set_str(ref destination, value, numberBase);
+
+    internal static int SetString(ref __mpz_struct destination, byte* value, int numberBase) => __gmpz_set_str(ref destination, value, numberBase);
+
     internal static nuint SizeInBase(ref __mpz_struct value, int numberBase) => __gmpz_sizeinbase(ref value, numberBase);
 
     internal static byte* GetString(byte* destination, int numberBase, ref __mpz_struct value) => __gmpz_get_str(destination, numberBase, ref value);
+
+    internal static void Import(ref __mpz_struct destination, nuint count, int order, nuint size, int endian, nuint nails, byte* source) =>
+        __gmpz_import(ref destination, count, order, size, endian, nails, source);
+
+    internal static byte* Export(byte* destination, out nuint count, int order, nuint size, int endian, nuint nails, ref __mpz_struct source) =>
+        __gmpz_export(destination, out count, order, size, endian, nails, ref source);
 
     [LibraryImport(LibraryName, EntryPoint = "__gmpz_init")]
     private static partial void __gmpz_init(ref __mpz_struct value);
@@ -105,9 +121,30 @@ internal static unsafe partial class MpirNativeMethods
     [LibraryImport(LibraryName, EntryPoint = "__gmpz_cmp_ui")]
     private static partial int __gmpz_cmp_ui(ref __mpz_struct left, ulong right);
 
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_get_ui")]
+    private static partial ulong __gmpz_get_ui(ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_get_si")]
+    private static partial long __gmpz_get_si(ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_get_d")]
+    private static partial double __gmpz_get_d(ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_set_str", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int __gmpz_set_str(ref __mpz_struct destination, string value, int numberBase);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_set_str")]
+    private static partial int __gmpz_set_str(ref __mpz_struct destination, byte* value, int numberBase);
+
     [LibraryImport(LibraryName, EntryPoint = "__gmpz_sizeinbase")]
     private static partial nuint __gmpz_sizeinbase(ref __mpz_struct value, int numberBase);
 
     [LibraryImport(LibraryName, EntryPoint = "__gmpz_get_str")]
     private static partial byte* __gmpz_get_str(byte* destination, int numberBase, ref __mpz_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_import")]
+    private static partial void __gmpz_import(ref __mpz_struct destination, nuint count, int order, nuint size, int endian, nuint nails, byte* source);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_export")]
+    private static partial byte* __gmpz_export(byte* destination, out nuint count, int order, nuint size, int endian, nuint nails, ref __mpz_struct source);
 }

@@ -80,12 +80,81 @@ public static unsafe class MpirNative
         return MpirNativeMethods.CompareUnsigned(ref value.DangerousGetReference(), 0UL) == 0;
     }
 
+    /// <summary>Returns -1, 0, or 1 for the sign of an MPIR integer.</summary>
+    public static int Sign(MpirIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return Math.Sign(value.DangerousGetReference()._mp_size);
+    }
+
+    /// <summary>Converts an MPIR integer to an unsigned machine integer.</summary>
+    public static ulong GetUnsigned(MpirIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return MpirNativeMethods.GetUnsigned(ref value.DangerousGetReference());
+    }
+
+    /// <summary>Converts an MPIR integer to a signed machine integer.</summary>
+    public static long GetSigned(MpirIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return MpirNativeMethods.GetSigned(ref value.DangerousGetReference());
+    }
+
+    /// <summary>Converts an MPIR integer to a double-precision floating-point value.</summary>
+    public static double GetDouble(MpirIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return MpirNativeMethods.GetDouble(ref value.DangerousGetReference());
+    }
+
+    /// <summary>Parses an MPIR integer in the requested base from UTF-16 text.</summary>
+    public static int SetString(MpirIntegerHandle destination, string value, int numberBase)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(value);
+        ThrowIfInvalidParseBase(numberBase);
+
+        return MpirNativeMethods.SetString(ref destination.DangerousGetReference(), value, numberBase);
+    }
+
+    /// <summary>Parses an MPIR integer in the requested base from UTF-8 text.</summary>
+    public static int SetStringUtf8(MpirIntegerHandle destination, ReadOnlySpan<byte> value, int numberBase)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ThrowIfInvalidParseBase(numberBase);
+
+        byte[]? rented = null;
+        Span<byte> buffer = value.Length < 256 ? stackalloc byte[value.Length + 1] : rented = ArrayPool<byte>.Shared.Rent(value.Length + 1);
+
+        try
+        {
+            value.CopyTo(buffer);
+            buffer[value.Length] = 0;
+
+            fixed (byte* source = buffer)
+            {
+                return MpirNativeMethods.SetString(ref destination.DangerousGetReference(), source, numberBase);
+            }
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
+    }
+
     /// <summary>Formats an MPIR integer in the requested base.</summary>
     public static string ToString(MpirIntegerHandle value, int numberBase = 10)
     {
         ArgumentNullException.ThrowIfNull(value);
-        ArgumentOutOfRangeException.ThrowIfLessThan(numberBase, 2);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(numberBase, 62);
+        ThrowIfInvalidFormatBase(numberBase);
 
         ref var valueRef = ref value.DangerousGetReference();
         var charCount = checked((int)MpirNativeMethods.SizeInBase(ref valueRef, numberBase) + 2);
@@ -108,6 +177,54 @@ public static unsafe class MpirNative
             {
                 ArrayPool<byte>.Shared.Return(rented);
             }
+        }
+    }
+
+    /// <summary>Imports an MPIR integer magnitude from bytes.</summary>
+    public static void Import(MpirIntegerHandle destination, ReadOnlySpan<byte> source, int order, int endian)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ThrowIfInvalidOrder(order);
+        ThrowIfInvalidEndian(endian);
+
+        if (source.IsEmpty)
+        {
+            destination.SetUnsigned(0UL);
+            return;
+        }
+
+        fixed (byte* sourcePointer = source)
+        {
+            MpirNativeMethods.Import(ref destination.DangerousGetReference(), checked((nuint)source.Length), order, 1U, endian, 0U, sourcePointer);
+        }
+    }
+
+    /// <summary>Exports the absolute magnitude of an MPIR integer as bytes.</summary>
+    public static byte[] Export(MpirIntegerHandle value, int order, int endian)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ThrowIfInvalidOrder(order);
+        ThrowIfInvalidEndian(endian);
+
+        if (Sign(value) == 0)
+        {
+            return Array.Empty<byte>();
+        }
+
+        ref var valueRef = ref value.DangerousGetReference();
+        var bitCount = checked((int)MpirNativeMethods.SizeInBase(ref valueRef, 2));
+        var byteCount = checked((bitCount + 7) / 8);
+        var result = new byte[byteCount];
+
+        fixed (byte* destination = result)
+        {
+            _ = MpirNativeMethods.Export(destination, out var written, order, 1U, endian, 0U, ref valueRef);
+            if (written == (nuint)result.Length)
+            {
+                return result;
+            }
+
+            return result[..checked((int)written)];
         }
     }
 
@@ -141,4 +258,36 @@ public static unsafe class MpirNative
     private delegate void BinaryNativeOperation(ref __mpz_struct result, ref __mpz_struct left, ref __mpz_struct right);
 
     private delegate void ShiftNativeOperation(ref __mpz_struct result, ref __mpz_struct value, nuint bitCount);
+
+    private static void ThrowIfInvalidParseBase(int numberBase)
+    {
+        if (numberBase != 0 && numberBase is < 2 or > 62)
+        {
+            throw new ArgumentOutOfRangeException(nameof(numberBase), numberBase, "Base must be 0 or in the range 2 through 62.");
+        }
+    }
+
+    private static void ThrowIfInvalidFormatBase(int numberBase)
+    {
+        if (numberBase is < 2 or > 62)
+        {
+            throw new ArgumentOutOfRangeException(nameof(numberBase), numberBase, "Base must be in the range 2 through 62.");
+        }
+    }
+
+    private static void ThrowIfInvalidOrder(int order)
+    {
+        if (order is not (1 or -1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(order), order, "Order must be 1 or -1.");
+        }
+    }
+
+    private static void ThrowIfInvalidEndian(int endian)
+    {
+        if (endian is not (1 or 0 or -1))
+        {
+            throw new ArgumentOutOfRangeException(nameof(endian), endian, "Endian must be 1, 0, or -1.");
+        }
+    }
 }
