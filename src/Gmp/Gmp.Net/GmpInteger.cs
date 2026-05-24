@@ -6,7 +6,7 @@ namespace Gmp.Net;
 /// <summary>
 /// Managed owner for a GMP <c>mpz_t</c> integer.
 /// </summary>
-public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparable<GmpInteger>
+public sealed partial class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparable<GmpInteger>
 {
     private readonly GmpIntegerHandle _handle;
 
@@ -116,10 +116,12 @@ public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparabl
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(ToString());
 
     /// <inheritdoc />
-    public override string ToString() => ToString(null);
+    public override string ToString() => FormatCore(null);
 
     /// <summary>Formats the integer using <c>D</c>, <c>X</c>, <c>B</c>, or the default decimal format.</summary>
-    public string ToString(string? format)
+    public string ToString(string? format) => FormatCore(format);
+
+    private string FormatCore(string? format)
     {
         var numberBase = GetFormatBase(format.AsSpan());
         var result = GmpNative.ToString(_handle, numberBase);
@@ -134,7 +136,7 @@ public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparabl
         IFormatProvider? provider = null)
     {
         _ = provider;
-        var text = ToString(format.IsEmpty ? null : format.ToString());
+        var text = FormatCore(format.IsEmpty ? null : format.ToString());
         if (text.Length > destination.Length)
         {
             charsWritten = 0;

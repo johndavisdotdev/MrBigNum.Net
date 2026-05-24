@@ -27,9 +27,9 @@ public sealed class GmpIntegerConversionTests
         using var binaryValue = GmpInteger.Parse(binaryDigits, 2, CultureInfo.InvariantCulture);
         using var hexValue = GmpInteger.Parse(hexDigits, 16, CultureInfo.InvariantCulture);
 
-        await Assert.That(decimalValue.ToString("D")).IsEqualTo(decimalDigits);
-        await Assert.That(binaryValue.ToString("B")).IsEqualTo(binaryDigits);
-        await Assert.That(hexValue.ToString("X")).IsEqualTo(hexDigits);
+        await Assert.That(decimalValue.ToString("D", CultureInfo.InvariantCulture)).IsEqualTo(decimalDigits);
+        await Assert.That(binaryValue.ToString("B", CultureInfo.InvariantCulture)).IsEqualTo(binaryDigits);
+        await Assert.That(hexValue.ToString("X", CultureInfo.InvariantCulture)).IsEqualTo(hexDigits);
     }
 
     [Test]
@@ -88,12 +88,12 @@ public sealed class GmpIntegerConversionTests
         var formattedText = destination.AsSpan(0, written).ToString();
 
         await Assert.That(value.ToString()).IsEqualTo("-42");
-        await Assert.That(value.ToString(null)).IsEqualTo("-42");
-        await Assert.That(value.ToString("D")).IsEqualTo("-42");
-        await Assert.That(value.ToString("X")).IsEqualTo("-2A");
-        await Assert.That(value.ToString("B")).IsEqualTo("-101010");
+        await Assert.That(value.ToString(null, CultureInfo.InvariantCulture)).IsEqualTo("-42");
+        await Assert.That(value.ToString("D", CultureInfo.InvariantCulture)).IsEqualTo("-42");
+        await Assert.That(value.ToString("X", CultureInfo.InvariantCulture)).IsEqualTo("-2A");
+        await Assert.That(value.ToString("B", CultureInfo.InvariantCulture)).IsEqualTo("-101010");
         await Assert.That(formatted).IsTrue();
-        await Assert.That(formattedText).IsEqualTo(value.ToString("X"));
+        await Assert.That(formattedText).IsEqualTo(value.ToString("X", CultureInfo.InvariantCulture));
     }
 
     [Test]
