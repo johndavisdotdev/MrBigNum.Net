@@ -2,15 +2,18 @@
   <Folder Name="/Gmp/">
     <Project Path="src/Gmp/Gmp.Net/Gmp.Net.csproj" />
     <Project Path="src/Gmp.Net.Native/Gmp.Net.Native.csproj" />
+    <Project Path="tests/Gmp.Net.Tests/Gmp.Net.Tests.csproj" />
   </Folder>
   <Folder Name="/Mpir/">
     <Project Path="src/Mpir/Mpir.Net/Mpir.Net.csproj" />
     <Project Path="src/Mpir.Net.Native/Mpir.Net.Native.csproj" />
+    <Project Path="tests/Mpir.Net.Tests/Mpir.Net.Tests.csproj" />
     <Project Path="tests/Mpir.Net.Native.Tests/Mpir.Net.Native.Tests.csproj" />
   </Folder>
   <Folder Name="/Mpfr/">
     <Project Path="src/Mpfr/Mpfr.Net/Mpfr.Net.csproj" />
     <Project Path="src/Mpfr.Net.Native/Mpfr.Net.Native.csproj" />
+    <Project Path="tests/Mpfr.Net.Tests/Mpfr.Net.Tests.csproj" />
     <Project Path="tests/Mpfr.Net.Native.Tests/Mpfr.Net.Native.Tests.csproj" />
   </Folder>
   <Project Path="tests/MrBigNum.Scaffold.Tests/MrBigNum.Scaffold.Tests.csproj" />

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Reflection;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
@@ -77,6 +78,165 @@ public static partial class GmpNative
         WithTwoHandles(destination, source, __gmpz_set);
     }
 
+    /// <summary>
+    /// Assigns <paramref name="value" /> to <paramref name="destination" />.
+    /// </summary>
+    public static void SetDouble(GmpIntegerHandle destination, double value)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+
+        if (!double.IsFinite(value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(value), value, "Value must be finite.");
+        }
+
+        WithHandle(destination, ptr => __gmpz_set_d(ptr, value));
+    }
+
+    /// <summary>
+    /// Parses <paramref name="value" /> into <paramref name="destination" /> using the supplied base.
+    /// </summary>
+    public static int SetString(GmpIntegerHandle destination, string value, int numberBase)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(value);
+        ThrowIfInvalidBase(numberBase);
+
+        return WithHandle(destination, ptr => __gmpz_set_str(ptr, value, numberBase));
+    }
+
+    /// <summary>
+    /// Formats <paramref name="value" /> as a base-10 string.
+    /// </summary>
+    public static string ToDecimalString(GmpIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return WithHandle(value, static ptr =>
+        {
+            var digitCount = __gmpz_sizeinbase(ptr, 10);
+            var bufferLength = checked((int)digitCount + 2);
+            var buffer = ArrayPool<byte>.Shared.Rent(bufferLength);
+
+            try
+            {
+                unsafe
+                {
+                    fixed (byte* bufferPointer = buffer)
+                    {
+                        var result = __gmpz_get_str(bufferPointer, 10, ptr);
+                        return Marshal.PtrToStringUTF8((IntPtr)result) ?? string.Empty;
+                    }
+                }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(buffer);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Compares two initialized integers.
+    /// </summary>
+    public static int Compare(GmpIntegerHandle left, GmpIntegerHandle right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
+        return WithTwoHandles(left, right, __gmpz_cmp);
+    }
+
+    /// <summary>
+    /// Returns -1, 0, or 1 for the sign of <paramref name="value" />.
+    /// </summary>
+    public static int Sign(GmpIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return WithHandle(value, static ptr =>
+        {
+            unsafe
+            {
+                return Math.Sign(((__mpz_struct*)ptr)->_mp_size);
+            }
+        });
+    }
+
+    /// <summary>Adds two initialized integers.</summary>
+    public static void Add(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_add);
+
+    /// <summary>Subtracts two initialized integers.</summary>
+    public static void Subtract(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_sub);
+
+    /// <summary>Multiplies two initialized integers.</summary>
+    public static void Multiply(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_mul);
+
+    /// <summary>Divides two initialized integers using truncation toward zero.</summary>
+    public static void Divide(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_tdiv_q);
+
+    /// <summary>Computes the truncated remainder of two initialized integers.</summary>
+    public static void Remainder(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_tdiv_r);
+
+    /// <summary>Negates an initialized integer.</summary>
+    public static void Negate(GmpIntegerHandle destination, GmpIntegerHandle value) =>
+        WithTwoHandles(destination, value, __gmpz_neg);
+
+    /// <summary>Computes a bitwise and over two initialized integers.</summary>
+    public static void BitwiseAnd(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_and);
+
+    /// <summary>Computes a bitwise inclusive-or over two initialized integers.</summary>
+    public static void BitwiseOr(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_ior);
+
+    /// <summary>Computes a bitwise exclusive-or over two initialized integers.</summary>
+    public static void ExclusiveOr(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
+        WithThreeHandles(destination, left, right, __gmpz_xor);
+
+    /// <summary>Computes a bitwise complement of an initialized integer.</summary>
+    public static void OnesComplement(GmpIntegerHandle destination, GmpIntegerHandle value) =>
+        WithTwoHandles(destination, value, __gmpz_com);
+
+    /// <summary>Shifts an initialized integer left by <paramref name="bitCount" /> bits.</summary>
+    public static void ShiftLeft(GmpIntegerHandle destination, GmpIntegerHandle value, int bitCount)
+    {
+        ValidateShiftCount(bitCount);
+        WithTwoHandles(destination, value, (destinationPointer, valuePointer) =>
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                __gmpz_mul_2exp_win(destinationPointer, valuePointer, checked((uint)bitCount));
+            }
+            else
+            {
+                __gmpz_mul_2exp_unix(destinationPointer, valuePointer, checked((nuint)bitCount));
+            }
+        });
+    }
+
+    /// <summary>Shifts an initialized integer right by <paramref name="bitCount" /> bits.</summary>
+    public static void ShiftRight(GmpIntegerHandle destination, GmpIntegerHandle value, int bitCount)
+    {
+        ValidateShiftCount(bitCount);
+        WithTwoHandles(destination, value, (destinationPointer, valuePointer) =>
+        {
+            if (OperatingSystem.IsWindows())
+            {
+                __gmpz_fdiv_q_2exp_win(destinationPointer, valuePointer, checked((uint)bitCount));
+            }
+            else
+            {
+                __gmpz_fdiv_q_2exp_unix(destinationPointer, valuePointer, checked((nuint)bitCount));
+            }
+        });
+    }
+
     internal static void Clear(GmpIntegerHandle value)
     {
         WithHandle(value, __gmpz_clear);
@@ -101,6 +261,63 @@ public static partial class GmpNative
 
     [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_set")]
     internal static partial void __gmpz_set(IntPtr destination, IntPtr source);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_set_d")]
+    internal static partial void __gmpz_set_d(IntPtr destination, double value);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_set_str", StringMarshalling = StringMarshalling.Utf8)]
+    internal static partial int __gmpz_set_str(IntPtr destination, string value, int numberBase);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_get_str")]
+    private static unsafe partial byte* __gmpz_get_str(byte* destination, int numberBase, IntPtr source);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_sizeinbase")]
+    internal static partial nuint __gmpz_sizeinbase(IntPtr source, int numberBase);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_cmp")]
+    internal static partial int __gmpz_cmp(IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_add")]
+    internal static partial void __gmpz_add(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_sub")]
+    internal static partial void __gmpz_sub(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_mul")]
+    internal static partial void __gmpz_mul(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_tdiv_q")]
+    internal static partial void __gmpz_tdiv_q(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_tdiv_r")]
+    internal static partial void __gmpz_tdiv_r(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_neg")]
+    internal static partial void __gmpz_neg(IntPtr destination, IntPtr value);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_and")]
+    internal static partial void __gmpz_and(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_ior")]
+    internal static partial void __gmpz_ior(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_xor")]
+    internal static partial void __gmpz_xor(IntPtr destination, IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_com")]
+    internal static partial void __gmpz_com(IntPtr destination, IntPtr value);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_mul_2exp")]
+    internal static partial void __gmpz_mul_2exp_unix(IntPtr destination, IntPtr value, nuint bitCount);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_mul_2exp")]
+    internal static partial void __gmpz_mul_2exp_win(IntPtr destination, IntPtr value, uint bitCount);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_fdiv_q_2exp")]
+    internal static partial void __gmpz_fdiv_q_2exp_unix(IntPtr destination, IntPtr value, nuint bitCount);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_fdiv_q_2exp")]
+    internal static partial void __gmpz_fdiv_q_2exp_win(IntPtr destination, IntPtr value, uint bitCount);
 
     private static IntPtr ResolveLibrary(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
@@ -162,6 +379,7 @@ public static partial class GmpNative
 
     private static void WithHandle(GmpIntegerHandle value, Action<IntPtr> action)
     {
+        ArgumentNullException.ThrowIfNull(value);
         ObjectDisposedException.ThrowIf(value.IsClosed, value);
 
         var added = false;
@@ -179,8 +397,30 @@ public static partial class GmpNative
         }
     }
 
+    private static TResult WithHandle<TResult>(GmpIntegerHandle value, Func<IntPtr, TResult> action)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ObjectDisposedException.ThrowIf(value.IsClosed, value);
+
+        var added = false;
+        try
+        {
+            value.DangerousAddRef(ref added);
+            return action(value.DangerousGetHandle());
+        }
+        finally
+        {
+            if (added)
+            {
+                value.DangerousRelease();
+            }
+        }
+    }
+
     private static void WithTwoHandles(GmpIntegerHandle destination, GmpIntegerHandle source, Action<IntPtr, IntPtr> action)
     {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
         ObjectDisposedException.ThrowIf(destination.IsClosed, destination);
         ObjectDisposedException.ThrowIf(source.IsClosed, source);
 
@@ -203,6 +443,93 @@ public static partial class GmpNative
             {
                 destination.DangerousRelease();
             }
+        }
+    }
+
+    private static TResult WithTwoHandles<TResult>(GmpIntegerHandle left, GmpIntegerHandle right, Func<IntPtr, IntPtr, TResult> action)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        ObjectDisposedException.ThrowIf(left.IsClosed, left);
+        ObjectDisposedException.ThrowIf(right.IsClosed, right);
+
+        var leftAdded = false;
+        var rightAdded = false;
+        try
+        {
+            left.DangerousAddRef(ref leftAdded);
+            right.DangerousAddRef(ref rightAdded);
+            return action(left.DangerousGetHandle(), right.DangerousGetHandle());
+        }
+        finally
+        {
+            if (rightAdded)
+            {
+                right.DangerousRelease();
+            }
+
+            if (leftAdded)
+            {
+                left.DangerousRelease();
+            }
+        }
+    }
+
+    private static void WithThreeHandles(
+        GmpIntegerHandle destination,
+        GmpIntegerHandle left,
+        GmpIntegerHandle right,
+        Action<IntPtr, IntPtr, IntPtr> action)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        ObjectDisposedException.ThrowIf(destination.IsClosed, destination);
+        ObjectDisposedException.ThrowIf(left.IsClosed, left);
+        ObjectDisposedException.ThrowIf(right.IsClosed, right);
+
+        var destinationAdded = false;
+        var leftAdded = false;
+        var rightAdded = false;
+        try
+        {
+            destination.DangerousAddRef(ref destinationAdded);
+            left.DangerousAddRef(ref leftAdded);
+            right.DangerousAddRef(ref rightAdded);
+            action(destination.DangerousGetHandle(), left.DangerousGetHandle(), right.DangerousGetHandle());
+        }
+        finally
+        {
+            if (rightAdded)
+            {
+                right.DangerousRelease();
+            }
+
+            if (leftAdded)
+            {
+                left.DangerousRelease();
+            }
+
+            if (destinationAdded)
+            {
+                destination.DangerousRelease();
+            }
+        }
+    }
+
+    private static void ThrowIfInvalidBase(int numberBase)
+    {
+        if (numberBase != 0 && (numberBase < 2 || numberBase > 62))
+        {
+            throw new ArgumentOutOfRangeException(nameof(numberBase), numberBase, "Base must be 0 or in the range 2 through 62.");
+        }
+    }
+
+    private static void ValidateShiftCount(int bitCount)
+    {
+        if (bitCount < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(bitCount), bitCount, "Shift count must be non-negative.");
         }
     }
 }
