@@ -247,6 +247,35 @@ public static partial class GmpNative
         });
     }
 
+    /// <summary>Returns the number of digits required to represent <paramref name="value" /> in <paramref name="numberBase" />.</summary>
+    public static ulong SizeInBase(GmpIntegerHandle value, int numberBase)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ThrowIfInvalidBase(numberBase);
+
+        return checked((ulong)WithHandle(value, ptr => __gmpz_sizeinbase(ptr, numberBase)));
+    }
+
+    /// <summary>Returns the population count for a non-negative integer.</summary>
+    public static ulong PopCount(GmpIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return WithHandle(value, ptr => OperatingSystem.IsWindows()
+            ? __gmpz_popcount_win(ptr)
+            : checked((ulong)__gmpz_popcount_unix(ptr)));
+    }
+
+    /// <summary>Scans for the first one bit at or after <paramref name="startingBit" />.</summary>
+    public static ulong Scan1(GmpIntegerHandle value, ulong startingBit)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        return WithHandle(value, ptr => OperatingSystem.IsWindows()
+            ? __gmpz_scan1_win(ptr, checked((uint)startingBit))
+            : checked((ulong)__gmpz_scan1_unix(ptr, checked((nuint)startingBit))));
+    }
+
     /// <summary>Adds two initialized integers.</summary>
     public static void Add(GmpIntegerHandle destination, GmpIntegerHandle left, GmpIntegerHandle right) =>
         WithThreeHandles(destination, left, right, __gmpz_add);
@@ -380,6 +409,18 @@ public static partial class GmpNative
 
     [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_cmp")]
     internal static partial int __gmpz_cmp(IntPtr left, IntPtr right);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_popcount")]
+    internal static partial nuint __gmpz_popcount_unix(IntPtr value);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_popcount")]
+    internal static partial uint __gmpz_popcount_win(IntPtr value);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_scan1")]
+    internal static partial nuint __gmpz_scan1_unix(IntPtr value, nuint startingBit);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_scan1")]
+    internal static partial uint __gmpz_scan1_win(IntPtr value, uint startingBit);
 
     [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_add")]
     internal static partial void __gmpz_add(IntPtr destination, IntPtr left, IntPtr right);
