@@ -170,6 +170,111 @@ public static partial class MpfrNative
         return mpfr_abs(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
     }
 
+    /// <summary>Sets an initialized MPFR value to pi.</summary>
+    public static int ConstPi(MpfrFloatHandle destination, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        return mpfr_const_pi(ref destination.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the exponential of an initialized MPFR value.</summary>
+    public static int Exp(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_exp(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes a fused multiply-add operation.</summary>
+    public static int FusedMultiplyAdd(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, MpfrFloatHandle addend, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        ArgumentNullException.ThrowIfNull(addend);
+
+        return mpfr_fma(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), ref addend.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the IEEE 754-style remainder of two initialized MPFR values.</summary>
+    public static int Remainder(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
+        return mpfr_remainder(ref destination.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Multiplies an initialized MPFR value by 2 raised to <paramref name="exponent" />.</summary>
+    public static int MultiplyByPowerOfTwo(MpfrFloatHandle destination, MpfrFloatHandle source, int exponent, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_mul_2si(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), new CLong(exponent), roundingMode);
+    }
+
+    /// <summary>Moves an initialized MPFR value to its next greater representable value.</summary>
+    public static void NextAbove(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        mpfr_nextabove(ref value.DangerousGetReference());
+    }
+
+    /// <summary>Moves an initialized MPFR value to its next lesser representable value.</summary>
+    public static void NextBelow(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        mpfr_nextbelow(ref value.DangerousGetReference());
+    }
+
+    /// <summary>Rounds an initialized MPFR value toward positive infinity.</summary>
+    public static int Ceiling(MpfrFloatHandle destination, MpfrFloatHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_ceil(ref destination.DangerousGetReference(), ref source.DangerousGetReference());
+    }
+
+    /// <summary>Rounds an initialized MPFR value toward negative infinity.</summary>
+    public static int Floor(MpfrFloatHandle destination, MpfrFloatHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_floor(ref destination.DangerousGetReference(), ref source.DangerousGetReference());
+    }
+
+    /// <summary>Rounds an initialized MPFR value toward zero.</summary>
+    public static int Truncate(MpfrFloatHandle destination, MpfrFloatHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_trunc(ref destination.DangerousGetReference(), ref source.DangerousGetReference());
+    }
+
+    /// <summary>Rounds an initialized MPFR value to nearest, ties away from zero.</summary>
+    public static int RoundToNearestAwayFromZero(MpfrFloatHandle destination, MpfrFloatHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_round(ref destination.DangerousGetReference(), ref source.DangerousGetReference());
+    }
+
+    /// <summary>Rounds an initialized MPFR value to nearest, ties to even.</summary>
+    public static int RoundToNearestEven(MpfrFloatHandle destination, MpfrFloatHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_rint(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), 0);
+    }
+
     /// <summary>Compares two initialized MPFR values.</summary>
     /// <returns>A negative value, zero, or a positive value when left is less than, equal to, or greater than right.</returns>
     public static int Compare(MpfrFloatHandle left, MpfrFloatHandle right)
@@ -218,6 +323,79 @@ public static partial class MpfrNative
         {
             mpfr_free_str(textPointer);
         }
+    }
+
+    /// <summary>Gets raw MPFR digits in the requested base and returns MPFR's companion exponent.</summary>
+    public static string GetDigits(MpfrFloatHandle value, int numericBase, int roundingMode, out long exponent)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentOutOfRangeException.ThrowIfLessThan(numericBase, 2);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(numericBase, 62);
+
+        var textPointer = mpfr_get_str(IntPtr.Zero, out var nativeExponent, numericBase, 0, ref value.DangerousGetReference(), roundingMode);
+        if (textPointer == IntPtr.Zero)
+        {
+            throw new InvalidOperationException("MPFR did not return a digit representation.");
+        }
+
+        try
+        {
+            exponent = nativeExponent.Value.ToInt64();
+            return Marshal.PtrToStringUTF8(textPointer) ?? string.Empty;
+        }
+        finally
+        {
+            mpfr_free_str(textPointer);
+        }
+    }
+
+    /// <summary>Gets the exponent of an initialized, finite, nonzero MPFR value.</summary>
+    public static long GetExponent(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return mpfr_get_exp(ref value.DangerousGetReference()).Value.ToInt64();
+    }
+
+    /// <summary>Gets the sign field of an initialized MPFR value.</summary>
+    public static int GetSign(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return value.DangerousGetSnapshot()._mpfr_sign;
+    }
+
+    /// <summary>Gets whether an initialized MPFR value is infinity.</summary>
+    public static bool IsInfinity(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return mpfr_inf_p(ref value.DangerousGetReference()) != 0;
+    }
+
+    /// <summary>Gets whether an initialized MPFR value is an integer.</summary>
+    public static bool IsInteger(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return mpfr_integer_p(ref value.DangerousGetReference()) != 0;
+    }
+
+    /// <summary>Gets whether an initialized MPFR value is NaN.</summary>
+    public static bool IsNaN(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return mpfr_nan_p(ref value.DangerousGetReference()) != 0;
+    }
+
+    /// <summary>Gets whether an initialized MPFR value is finite and nonzero.</summary>
+    public static bool IsRegular(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return mpfr_regular_p(ref value.DangerousGetReference()) != 0;
+    }
+
+    /// <summary>Gets whether an initialized MPFR value is zero.</summary>
+    public static bool IsZero(MpfrFloatHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return mpfr_zero_p(ref value.DangerousGetReference()) != 0;
     }
 
     internal static CLong GetDefaultPrecisionNative() => mpfr_get_default_prec();
@@ -280,6 +458,42 @@ public static partial class MpfrNative
     [LibraryImport(LibraryName, EntryPoint = "mpfr_abs")]
     private static partial int mpfr_abs(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
 
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_const_pi")]
+    private static partial int mpfr_const_pi(ref __mpfr_struct destination, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_exp")]
+    private static partial int mpfr_exp(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_fma")]
+    private static partial int mpfr_fma(ref __mpfr_struct destination, ref __mpfr_struct left, ref __mpfr_struct right, ref __mpfr_struct addend, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_remainder")]
+    private static partial int mpfr_remainder(ref __mpfr_struct destination, ref __mpfr_struct left, ref __mpfr_struct right, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_mul_2si")]
+    private static partial int mpfr_mul_2si(ref __mpfr_struct destination, ref __mpfr_struct source, CLong exponent, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_nextabove")]
+    private static partial void mpfr_nextabove(ref __mpfr_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_nextbelow")]
+    private static partial void mpfr_nextbelow(ref __mpfr_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_ceil")]
+    private static partial int mpfr_ceil(ref __mpfr_struct destination, ref __mpfr_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_floor")]
+    private static partial int mpfr_floor(ref __mpfr_struct destination, ref __mpfr_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_trunc")]
+    private static partial int mpfr_trunc(ref __mpfr_struct destination, ref __mpfr_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_round")]
+    private static partial int mpfr_round(ref __mpfr_struct destination, ref __mpfr_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_rint")]
+    private static partial int mpfr_rint(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
     [LibraryImport(LibraryName, EntryPoint = "mpfr_cmp")]
     private static partial int mpfr_cmp(ref __mpfr_struct left, ref __mpfr_struct right);
 
@@ -297,6 +511,9 @@ public static partial class MpfrNative
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_free_str")]
     private static partial void mpfr_free_str(IntPtr text);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_get_exp")]
+    private static partial CLong mpfr_get_exp(ref __mpfr_struct value);
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_init2")]
     private static partial void mpfr_init2(ref __mpfr_struct value, CLong precisionBits);
@@ -333,6 +550,21 @@ public static partial class MpfrNative
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_erangeflag_p")]
     private static partial int mpfr_erangeflag_p();
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_inf_p")]
+    private static partial int mpfr_inf_p(ref __mpfr_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_integer_p")]
+    private static partial int mpfr_integer_p(ref __mpfr_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_nan_p")]
+    private static partial int mpfr_nan_p(ref __mpfr_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_regular_p")]
+    private static partial int mpfr_regular_p(ref __mpfr_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_zero_p")]
+    private static partial int mpfr_zero_p(ref __mpfr_struct value);
 
     private static string FormatBase10Digits(string digits, long exponent)
     {

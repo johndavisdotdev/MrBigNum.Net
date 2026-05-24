@@ -1,3 +1,4 @@
+using System.Numerics;
 using Mpfr.Net;
 
 namespace Mpfr.Net.Tests;
@@ -161,6 +162,101 @@ public sealed class MpfrFloatTests
         await Assert.That(threw).IsTrue();
     }
 
+    [Test]
+    [Arguments(53)]
+    [Arguments(100)]
+    [Arguments(256)]
+    public async Task ConstantsHonorDefaultPrecisionForPi(int precisionBits)
+    {
+        var result = RunOnDedicatedThread(() =>
+        {
+            var original = MpfrEnvironment.DefaultPrecision;
+            try
+            {
+                MpfrEnvironment.DefaultPrecision = precisionBits;
+                using var pi = MpfrFloat.Pi;
+                using var tau = MpfrFloat.Tau;
+                using var e = MpfrFloat.E;
+
+                return (Pi: pi.ToDouble(), Tau: tau.ToDouble(), E: e.ToDouble(), SignificandBits: pi.GetSignificandBitLength());
+            }
+            finally
+            {
+                MpfrEnvironment.DefaultPrecision = original;
+            }
+        });
+
+        await Assert.That(result.Pi).IsEqualTo(Math.PI);
+        await Assert.That(result.Tau).IsEqualTo(2D * Math.PI);
+        await Assert.That(result.E).IsEqualTo(Math.E);
+        await Assert.That(result.SignificandBits).IsEqualTo(precisionBits);
+    }
+
+    [Test]
+    public async Task GenericRoundMatchesMidpointRoundingModes()
+    {
+        using var positiveTie = new MpfrFloat("2.5");
+        using var negativeTie = new MpfrFloat("-2.5");
+        using var toEven = RoundGeneric(positiveTie, MidpointRounding.ToEven);
+        using var away = RoundGeneric(positiveTie, MidpointRounding.AwayFromZero);
+        using var toZero = RoundGeneric(negativeTie, MidpointRounding.ToZero);
+        using var toNegative = RoundGeneric(negativeTie, MidpointRounding.ToNegativeInfinity);
+        using var toPositive = RoundGeneric(negativeTie, MidpointRounding.ToPositiveInfinity);
+        using var ceiling = MpfrFloat.Ceiling(negativeTie);
+        using var floor = MpfrFloat.Floor(negativeTie);
+        using var truncate = MpfrFloat.Truncate(negativeTie);
+
+        await Assert.That(toEven.ToDouble()).IsEqualTo(2D);
+        await Assert.That(away.ToDouble()).IsEqualTo(3D);
+        await Assert.That(toZero.ToDouble()).IsEqualTo(-2D);
+        await Assert.That(toNegative.ToDouble()).IsEqualTo(-3D);
+        await Assert.That(toPositive.ToDouble()).IsEqualTo(-2D);
+        await Assert.That(ceiling.ToDouble()).IsEqualTo(-2D);
+        await Assert.That(floor.ToDouble()).IsEqualTo(-3D);
+        await Assert.That(truncate.ToDouble()).IsEqualTo(-2D);
+    }
+
+    [Test]
+    public async Task ExponentAndSignificandByteWritersRoundTripEndianness()
+    {
+        using var value = RunOnDedicatedThread(() =>
+        {
+            var original = MpfrEnvironment.DefaultPrecision;
+            try
+            {
+                MpfrEnvironment.DefaultPrecision = 100;
+                return MpfrFloat.Pi;
+            }
+            finally
+            {
+                MpfrEnvironment.DefaultPrecision = original;
+            }
+        });
+
+        var exponentLittle = new byte[value.GetExponentByteCount()];
+        var exponentBig = new byte[value.GetExponentByteCount()];
+        var significandLittle = new byte[value.GetSignificandByteCount()];
+        var significandBig = new byte[value.GetSignificandByteCount()];
+
+        await Assert.That(value.TryWriteExponentLittleEndian(exponentLittle, out var exponentLittleWritten)).IsTrue();
+        await Assert.That(value.TryWriteExponentBigEndian(exponentBig, out var exponentBigWritten)).IsTrue();
+        await Assert.That(value.TryWriteSignificandLittleEndian(significandLittle, out var significandLittleWritten)).IsTrue();
+        await Assert.That(value.TryWriteSignificandBigEndian(significandBig, out var significandBigWritten)).IsTrue();
+
+        var exponentFromLittle = new BigInteger(exponentLittle, isUnsigned: false, isBigEndian: false);
+        var exponentFromBig = new BigInteger(exponentBig, isUnsigned: false, isBigEndian: true);
+        var significandFromLittle = new BigInteger(significandLittle, isUnsigned: true, isBigEndian: false);
+        var significandFromBig = new BigInteger(significandBig, isUnsigned: true, isBigEndian: true);
+
+        await Assert.That(exponentLittleWritten).IsEqualTo(exponentLittle.Length);
+        await Assert.That(exponentBigWritten).IsEqualTo(exponentBig.Length);
+        await Assert.That(significandLittleWritten).IsEqualTo(significandLittle.Length);
+        await Assert.That(significandBigWritten).IsEqualTo(significandBig.Length);
+        await Assert.That(exponentFromLittle).IsEqualTo(exponentFromBig);
+        await Assert.That(significandFromLittle).IsEqualTo(significandFromBig);
+        await Assert.That((int)significandFromLittle.GetBitLength()).IsEqualTo(value.GetSignificandBitLength());
+    }
+
     private static IEnumerable<MpfrRounding> AllRoundingModes()
     {
         yield return MpfrRounding.RNDN;
@@ -169,6 +265,39 @@ public sealed class MpfrFloatTests
         yield return MpfrRounding.RNDD;
         yield return MpfrRounding.RNDA;
         yield return MpfrRounding.RNDF;
+    }
+
+    private static TSelf RoundGeneric<TSelf>(TSelf value, MidpointRounding mode)
+        where TSelf : IFloatingPoint<TSelf>
+    {
+        return TSelf.Round(value, 0, mode);
+    }
+
+    private static T RunOnDedicatedThread<T>(Func<T> action)
+    {
+        T? result = default;
+        Exception? exception = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                result = action();
+            }
+            catch (Exception ex)
+            {
+                exception = ex;
+            }
+        });
+
+        thread.Start();
+        thread.Join();
+
+        if (exception is not null)
+        {
+            throw exception;
+        }
+
+        return result!;
     }
 
     private static async Task AssertNoFlags(MpfrFlagsSnapshot snapshot)
