@@ -67,6 +67,75 @@ internal static unsafe partial class MpirNativeMethods
     internal static byte* Export(byte* destination, out nuint count, int order, nuint size, int endian, nuint nails, ref __mpz_struct source) =>
         __gmpz_export(destination, out count, order, size, endian, nails, ref source);
 
+    internal static void RationalInit(ref __mpq_struct value) => __gmpq_init(ref value);
+
+    internal static void RationalClear(ref __mpq_struct value) => __gmpq_clear(ref value);
+
+    internal static void RationalSet(ref __mpq_struct destination, ref __mpq_struct source) => __gmpq_set(ref destination, ref source);
+
+    internal static int RationalSetString(ref __mpq_struct destination, string value, int numberBase) => __gmpq_set_str(ref destination, value, numberBase);
+
+    internal static byte* RationalGetString(byte* destination, int numberBase, ref __mpq_struct value) => __gmpq_get_str(destination, numberBase, ref value);
+
+    internal static void RationalSetNumerator(ref __mpq_struct destination, ref __mpz_struct numerator) => __gmpq_set_num(ref destination, ref numerator);
+
+    internal static void RationalSetDenominator(ref __mpq_struct destination, ref __mpz_struct denominator) => __gmpq_set_den(ref destination, ref denominator);
+
+    internal static void RationalGetNumerator(ref __mpz_struct destination, ref __mpq_struct source) => __gmpq_get_num(ref destination, ref source);
+
+    internal static void RationalGetDenominator(ref __mpz_struct destination, ref __mpq_struct source) => __gmpq_get_den(ref destination, ref source);
+
+    internal static void RationalCanonicalize(ref __mpq_struct value) => __gmpq_canonicalize(ref value);
+
+    internal static void RationalAdd(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right) => __gmpq_add(ref result, ref left, ref right);
+
+    internal static void RationalSubtract(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right) => __gmpq_sub(ref result, ref left, ref right);
+
+    internal static void RationalMultiply(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right) => __gmpq_mul(ref result, ref left, ref right);
+
+    internal static void RationalDivide(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right) => __gmpq_div(ref result, ref left, ref right);
+
+    internal static int RationalCompare(ref __mpq_struct left, ref __mpq_struct right) => __gmpq_cmp(ref left, ref right);
+
+    internal static int RationalEqual(ref __mpq_struct left, ref __mpq_struct right) => __gmpq_equal(ref left, ref right);
+
+    internal static double RationalGetDouble(ref __mpq_struct value) => __gmpq_get_d(ref value);
+
+    internal static void RationalSetDouble(ref __mpq_struct destination, double value) => __gmpq_set_d(ref destination, value);
+
+    internal static void RandomInitDefault(ref __gmp_randstate_struct state) => __gmp_randinit_default(ref state);
+
+    internal static void RandomInitMersenneTwister(ref __gmp_randstate_struct state) => __gmp_randinit_mt(ref state);
+
+    internal static void RandomClear(ref __gmp_randstate_struct state) => __gmp_randclear(ref state);
+
+    internal static void RandomSeed(ref __gmp_randstate_struct state, ulong seed)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            __gmp_randseed_ui_win(ref state, checked((uint)seed));
+        }
+        else
+        {
+            __gmp_randseed_ui_unix(ref state, checked((nuint)seed));
+        }
+    }
+
+    internal static void RandomBits(ref __mpz_struct result, ref __gmp_randstate_struct state, int bitCount)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            __gmpz_urandomb_win(ref result, ref state, checked((uint)bitCount));
+        }
+        else
+        {
+            __gmpz_urandomb_unix(ref result, ref state, checked((nuint)bitCount));
+        }
+    }
+
+    internal static void RandomBelow(ref __mpz_struct result, ref __gmp_randstate_struct state, ref __mpz_struct bound) =>
+        __gmpz_urandomm(ref result, ref state, ref bound);
+
     [LibraryImport(LibraryName, EntryPoint = "__gmpz_init")]
     private static partial void __gmpz_init(ref __mpz_struct value);
 
@@ -147,4 +216,82 @@ internal static unsafe partial class MpirNativeMethods
 
     [LibraryImport(LibraryName, EntryPoint = "__gmpz_export")]
     private static partial byte* __gmpz_export(byte* destination, out nuint count, int order, nuint size, int endian, nuint nails, ref __mpz_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_init")]
+    private static partial void __gmpq_init(ref __mpq_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_clear")]
+    private static partial void __gmpq_clear(ref __mpq_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_set")]
+    private static partial void __gmpq_set(ref __mpq_struct destination, ref __mpq_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_set_str", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial int __gmpq_set_str(ref __mpq_struct destination, string value, int numberBase);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_get_str")]
+    private static partial byte* __gmpq_get_str(byte* destination, int numberBase, ref __mpq_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_set_num")]
+    private static partial void __gmpq_set_num(ref __mpq_struct destination, ref __mpz_struct numerator);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_set_den")]
+    private static partial void __gmpq_set_den(ref __mpq_struct destination, ref __mpz_struct denominator);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_get_num")]
+    private static partial void __gmpq_get_num(ref __mpz_struct destination, ref __mpq_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_get_den")]
+    private static partial void __gmpq_get_den(ref __mpz_struct destination, ref __mpq_struct source);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_canonicalize")]
+    private static partial void __gmpq_canonicalize(ref __mpq_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_add")]
+    private static partial void __gmpq_add(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_sub")]
+    private static partial void __gmpq_sub(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_mul")]
+    private static partial void __gmpq_mul(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_div")]
+    private static partial void __gmpq_div(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_cmp")]
+    private static partial int __gmpq_cmp(ref __mpq_struct left, ref __mpq_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_equal")]
+    private static partial int __gmpq_equal(ref __mpq_struct left, ref __mpq_struct right);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_get_d")]
+    private static partial double __gmpq_get_d(ref __mpq_struct value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpq_set_d")]
+    private static partial void __gmpq_set_d(ref __mpq_struct destination, double value);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmp_randinit_default")]
+    private static partial void __gmp_randinit_default(ref __gmp_randstate_struct state);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmp_randinit_mt")]
+    private static partial void __gmp_randinit_mt(ref __gmp_randstate_struct state);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmp_randclear")]
+    private static partial void __gmp_randclear(ref __gmp_randstate_struct state);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmp_randseed_ui")]
+    private static partial void __gmp_randseed_ui_unix(ref __gmp_randstate_struct state, nuint seed);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmp_randseed_ui")]
+    private static partial void __gmp_randseed_ui_win(ref __gmp_randstate_struct state, uint seed);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_urandomb")]
+    private static partial void __gmpz_urandomb_unix(ref __mpz_struct result, ref __gmp_randstate_struct state, nuint bitCount);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_urandomb")]
+    private static partial void __gmpz_urandomb_win(ref __mpz_struct result, ref __gmp_randstate_struct state, uint bitCount);
+
+    [LibraryImport(LibraryName, EntryPoint = "__gmpz_urandomm")]
+    private static partial void __gmpz_urandomm(ref __mpz_struct result, ref __gmp_randstate_struct state, ref __mpz_struct bound);
 }

@@ -228,6 +228,176 @@ public static unsafe class MpirNative
         }
     }
 
+    /// <summary>Copies one MPIR rational value into another.</summary>
+    public static void RationalSet(MpirRationalHandle destination, MpirRationalHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+        MpirNativeMethods.RationalSet(ref destination.DangerousGetReference(), ref source.DangerousGetReference());
+    }
+
+    /// <summary>Parses an MPIR rational in the requested base from UTF-16 text.</summary>
+    public static int RationalSetString(MpirRationalHandle destination, string value, int numberBase)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(value);
+        ThrowIfInvalidParseBase(numberBase);
+        return MpirNativeMethods.RationalSetString(ref destination.DangerousGetReference(), value, numberBase);
+    }
+
+    /// <summary>Sets the numerator of an MPIR rational.</summary>
+    public static void RationalSetNumerator(MpirRationalHandle destination, MpirIntegerHandle numerator)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(numerator);
+        MpirNativeMethods.RationalSetNumerator(ref destination.DangerousGetReference(), ref numerator.DangerousGetReference());
+    }
+
+    /// <summary>Sets the denominator of an MPIR rational.</summary>
+    public static void RationalSetDenominator(MpirRationalHandle destination, MpirIntegerHandle denominator)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(denominator);
+        MpirNativeMethods.RationalSetDenominator(ref destination.DangerousGetReference(), ref denominator.DangerousGetReference());
+    }
+
+    /// <summary>Copies the numerator of an MPIR rational into an integer.</summary>
+    public static void RationalGetNumerator(MpirIntegerHandle destination, MpirRationalHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+        MpirNativeMethods.RationalGetNumerator(ref destination.DangerousGetReference(), ref source.DangerousGetReference());
+    }
+
+    /// <summary>Copies the denominator of an MPIR rational into an integer.</summary>
+    public static void RationalGetDenominator(MpirIntegerHandle destination, MpirRationalHandle source)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+        MpirNativeMethods.RationalGetDenominator(ref destination.DangerousGetReference(), ref source.DangerousGetReference());
+    }
+
+    /// <summary>Canonicalizes an MPIR rational.</summary>
+    public static void RationalCanonicalize(MpirRationalHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        MpirNativeMethods.RationalCanonicalize(ref value.DangerousGetReference());
+    }
+
+    /// <summary>Adds two MPIR rational values.</summary>
+    public static void RationalAdd(MpirRationalHandle result, MpirRationalHandle left, MpirRationalHandle right) =>
+        InvokeRationalBinary(result, left, right, MpirNativeMethods.RationalAdd);
+
+    /// <summary>Subtracts two MPIR rational values.</summary>
+    public static void RationalSubtract(MpirRationalHandle result, MpirRationalHandle left, MpirRationalHandle right) =>
+        InvokeRationalBinary(result, left, right, MpirNativeMethods.RationalSubtract);
+
+    /// <summary>Multiplies two MPIR rational values.</summary>
+    public static void RationalMultiply(MpirRationalHandle result, MpirRationalHandle left, MpirRationalHandle right) =>
+        InvokeRationalBinary(result, left, right, MpirNativeMethods.RationalMultiply);
+
+    /// <summary>Divides two MPIR rational values.</summary>
+    public static void RationalDivide(MpirRationalHandle result, MpirRationalHandle left, MpirRationalHandle right) =>
+        InvokeRationalBinary(result, left, right, MpirNativeMethods.RationalDivide);
+
+    /// <summary>Compares two MPIR rational values.</summary>
+    public static int RationalCompare(MpirRationalHandle left, MpirRationalHandle right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        return MpirNativeMethods.RationalCompare(ref left.DangerousGetReference(), ref right.DangerousGetReference());
+    }
+
+    /// <summary>Returns whether two MPIR rational values are equal.</summary>
+    public static bool RationalEqual(MpirRationalHandle left, MpirRationalHandle right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        return MpirNativeMethods.RationalEqual(ref left.DangerousGetReference(), ref right.DangerousGetReference()) != 0;
+    }
+
+    /// <summary>Returns whether an MPIR rational value is zero.</summary>
+    public static bool RationalIsZero(MpirRationalHandle value)
+    {
+        using var numerator = new MpirIntegerHandle();
+        RationalGetNumerator(numerator, value);
+        return Sign(numerator) == 0;
+    }
+
+    /// <summary>Converts an MPIR rational to a double-precision floating-point value.</summary>
+    public static double RationalGetDouble(MpirRationalHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return MpirNativeMethods.RationalGetDouble(ref value.DangerousGetReference());
+    }
+
+    /// <summary>Assigns a double-precision floating-point value to an MPIR rational.</summary>
+    public static void RationalSetDouble(MpirRationalHandle destination, double value)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        MpirNativeMethods.RationalSetDouble(ref destination.DangerousGetReference(), value);
+    }
+
+    /// <summary>Formats an MPIR rational in the requested base.</summary>
+    public static string RationalToString(MpirRationalHandle value, int numberBase = 10)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ThrowIfInvalidFormatBase(numberBase);
+        using var numerator = new MpirIntegerHandle();
+        using var denominator = new MpirIntegerHandle();
+        RationalGetNumerator(numerator, value);
+        RationalGetDenominator(denominator, value);
+        var numeratorText = ToString(numerator, numberBase);
+        var denominatorText = ToString(denominator, numberBase);
+        var charCount = checked(numeratorText.Length + denominatorText.Length + 2);
+        byte[]? rented = null;
+        Span<byte> buffer = charCount <= 256 ? stackalloc byte[charCount] : rented = ArrayPool<byte>.Shared.Rent(charCount);
+
+        try
+        {
+            ref var valueRef = ref value.DangerousGetReference();
+            fixed (byte* destination = buffer)
+            {
+                _ = MpirNativeMethods.RationalGetString(destination, numberBase, ref valueRef);
+            }
+
+            var terminatorIndex = buffer.IndexOf((byte)0);
+            return Encoding.ASCII.GetString(buffer[..terminatorIndex]);
+        }
+        finally
+        {
+            if (rented is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
+    }
+
+    /// <summary>Seeds an MPIR random state.</summary>
+    public static void RandomSeed(MpirRandomStateHandle state, ulong seed)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        MpirNativeMethods.RandomSeed(ref state.DangerousGetReference(), seed);
+    }
+
+    /// <summary>Generates a uniformly distributed non-negative integer with up to <paramref name="bitCount" /> bits.</summary>
+    public static void RandomBits(MpirIntegerHandle result, MpirRandomStateHandle state, int bitCount)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentOutOfRangeException.ThrowIfNegative(bitCount);
+        MpirNativeMethods.RandomBits(ref result.DangerousGetReference(), ref state.DangerousGetReference(), bitCount);
+    }
+
+    /// <summary>Generates a uniformly distributed non-negative integer less than <paramref name="bound" />.</summary>
+    public static void RandomBelow(MpirIntegerHandle result, MpirRandomStateHandle state, MpirIntegerHandle bound)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(bound);
+        MpirNativeMethods.RandomBelow(ref result.DangerousGetReference(), ref state.DangerousGetReference(), ref bound.DangerousGetReference());
+    }
+
     private static void InvokeUnary(MpirIntegerHandle result, MpirIntegerHandle value, UnaryNativeOperation operation)
     {
         ArgumentNullException.ThrowIfNull(result);
@@ -253,11 +423,21 @@ public static unsafe class MpirNative
         operation(ref result.DangerousGetReference(), ref value.DangerousGetReference(), bitCount);
     }
 
+    private static void InvokeRationalBinary(MpirRationalHandle result, MpirRationalHandle left, MpirRationalHandle right, RationalBinaryNativeOperation operation)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        operation(ref result.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference());
+    }
+
     private delegate void UnaryNativeOperation(ref __mpz_struct result, ref __mpz_struct value);
 
     private delegate void BinaryNativeOperation(ref __mpz_struct result, ref __mpz_struct left, ref __mpz_struct right);
 
     private delegate void ShiftNativeOperation(ref __mpz_struct result, ref __mpz_struct value, nuint bitCount);
+
+    private delegate void RationalBinaryNativeOperation(ref __mpq_struct result, ref __mpq_struct left, ref __mpq_struct right);
 
     private static void ThrowIfInvalidParseBase(int numberBase)
     {
