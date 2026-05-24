@@ -228,6 +228,100 @@ public static unsafe class MpirNative
         }
     }
 
+    /// <summary>Computes the greatest common divisor of two MPIR integers.</summary>
+    public static void Gcd(MpirIntegerHandle result, MpirIntegerHandle left, MpirIntegerHandle right) =>
+        InvokeBinary(result, left, right, MpirNativeMethods.Gcd);
+
+    /// <summary>Computes the least common multiple of two MPIR integers.</summary>
+    public static void Lcm(MpirIntegerHandle result, MpirIntegerHandle left, MpirIntegerHandle right) =>
+        InvokeBinary(result, left, right, MpirNativeMethods.Lcm);
+
+    /// <summary>Computes the Jacobi symbol.</summary>
+    public static int Jacobi(MpirIntegerHandle numerator, MpirIntegerHandle denominator) => InvokeSymbol(numerator, denominator, MpirNativeMethods.Jacobi);
+
+    /// <summary>Computes the Legendre symbol.</summary>
+    public static int Legendre(MpirIntegerHandle numerator, MpirIntegerHandle prime) => InvokeSymbol(numerator, prime, MpirNativeMethods.Legendre);
+
+    /// <summary>Runs MPIR's probabilistic primality test.</summary>
+    public static int ProbablePrime(MpirIntegerHandle value, int repetitions)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentOutOfRangeException.ThrowIfNegative(repetitions);
+        return MpirNativeMethods.ProbablePrime(ref value.DangerousGetReference(), repetitions);
+    }
+
+    /// <summary>Returns the next prime greater than the supplied MPIR integer.</summary>
+    public static void NextPrime(MpirIntegerHandle result, MpirIntegerHandle value) => InvokeUnary(result, value, MpirNativeMethods.NextPrime);
+
+    /// <summary>Computes the truncated integer square root.</summary>
+    public static void Sqrt(MpirIntegerHandle result, MpirIntegerHandle value) => InvokeUnary(result, value, MpirNativeMethods.Sqrt);
+
+    /// <summary>Computes the truncated integer square root and remainder.</summary>
+    public static void SqrtRemainder(MpirIntegerHandle root, MpirIntegerHandle remainder, MpirIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(remainder);
+        ArgumentNullException.ThrowIfNull(value);
+        MpirNativeMethods.SqrtRemainder(ref root.DangerousGetReference(), ref remainder.DangerousGetReference(), ref value.DangerousGetReference());
+    }
+
+    /// <summary>Computes the truncated integer root and returns whether it was exact.</summary>
+    public static bool Root(MpirIntegerHandle result, MpirIntegerHandle value, ulong degree)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentOutOfRangeException.ThrowIfZero(degree);
+        return MpirNativeMethods.Root(ref result.DangerousGetReference(), ref value.DangerousGetReference(), degree) != 0;
+    }
+
+    /// <summary>Computes the truncated integer root and remainder.</summary>
+    public static void RootRemainder(MpirIntegerHandle root, MpirIntegerHandle remainder, MpirIntegerHandle value, ulong degree)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(remainder);
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentOutOfRangeException.ThrowIfZero(degree);
+        MpirNativeMethods.RootRemainder(ref root.DangerousGetReference(), ref remainder.DangerousGetReference(), ref value.DangerousGetReference(), degree);
+    }
+
+    /// <summary>Computes a multiplicative inverse modulo another MPIR integer.</summary>
+    public static bool Invert(MpirIntegerHandle result, MpirIntegerHandle value, MpirIntegerHandle modulus)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(modulus);
+        return MpirNativeMethods.Invert(ref result.DangerousGetReference(), ref value.DangerousGetReference(), ref modulus.DangerousGetReference()) != 0;
+    }
+
+    /// <summary>Computes a factorial.</summary>
+    public static void Factorial(MpirIntegerHandle result, ulong value)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        MpirNativeMethods.Factorial(ref result.DangerousGetReference(), value);
+    }
+
+    /// <summary>Computes a binomial coefficient.</summary>
+    public static void Binomial(MpirIntegerHandle result, MpirIntegerHandle n, ulong k)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(n);
+        MpirNativeMethods.Binomial(ref result.DangerousGetReference(), ref n.DangerousGetReference(), k);
+    }
+
+    /// <summary>Returns whether an MPIR integer is a perfect power.</summary>
+    public static bool PerfectPower(MpirIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return MpirNativeMethods.PerfectPower(ref value.DangerousGetReference()) != 0;
+    }
+
+    /// <summary>Returns whether an MPIR integer is a perfect square.</summary>
+    public static bool PerfectSquare(MpirIntegerHandle value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        return MpirNativeMethods.PerfectSquare(ref value.DangerousGetReference()) != 0;
+    }
+
     /// <summary>Copies one MPIR rational value into another.</summary>
     public static void RationalSet(MpirRationalHandle destination, MpirRationalHandle source)
     {
@@ -415,6 +509,13 @@ public static unsafe class MpirNative
         operation(ref result.DangerousGetReference(), ref left.DangerousGetReference(), ref right.DangerousGetReference());
     }
 
+    private static int InvokeSymbol(MpirIntegerHandle numerator, MpirIntegerHandle denominator, SymbolNativeOperation operation)
+    {
+        ArgumentNullException.ThrowIfNull(numerator);
+        ArgumentNullException.ThrowIfNull(denominator);
+        return operation(ref numerator.DangerousGetReference(), ref denominator.DangerousGetReference());
+    }
+
     private static void InvokeShift(MpirIntegerHandle result, MpirIntegerHandle value, nuint bitCount, ShiftNativeOperation operation)
     {
         ArgumentNullException.ThrowIfNull(result);
@@ -434,6 +535,8 @@ public static unsafe class MpirNative
     private delegate void UnaryNativeOperation(ref __mpz_struct result, ref __mpz_struct value);
 
     private delegate void BinaryNativeOperation(ref __mpz_struct result, ref __mpz_struct left, ref __mpz_struct right);
+
+    private delegate int SymbolNativeOperation(ref __mpz_struct numerator, ref __mpz_struct denominator);
 
     private delegate void ShiftNativeOperation(ref __mpz_struct result, ref __mpz_struct value, nuint bitCount);
 
