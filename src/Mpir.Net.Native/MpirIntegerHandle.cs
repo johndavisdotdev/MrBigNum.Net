@@ -45,6 +45,13 @@ public sealed class MpirIntegerHandle : SafeHandle
         return _value;
     }
 
+    internal ref __mpz_struct DangerousGetReference()
+    {
+        ThrowIfDisposed();
+
+        return ref _value;
+    }
+
     /// <inheritdoc />
     protected override bool ReleaseHandle()
     {
