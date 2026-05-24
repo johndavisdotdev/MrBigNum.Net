@@ -47,15 +47,17 @@ public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparabl
     /// <summary>Initializes a new integer by parsing a base-10 string.</summary>
     public GmpInteger(string value)
     {
-        ArgumentNullException.ThrowIfNull(value);
+        _handle = CreateFromString(value, 10);
+    }
+
+    /// <summary>Initializes a new integer from a signed two's-complement byte array.</summary>
+    public GmpInteger(ReadOnlySpan<byte> bytes, bool isBigEndian = false)
+    {
         _handle = new GmpIntegerHandle();
 
         try
         {
-            if (GmpNative.SetString(_handle, value, 10) != 0)
-            {
-                throw new FormatException("The value is not a valid base-10 GMP integer.");
-            }
+            ImportSignedBytes(_handle, bytes, isBigEndian);
         }
         catch
         {
@@ -112,7 +114,81 @@ public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparabl
     public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(ToString());
 
     /// <inheritdoc />
-    public override string ToString() => GmpNative.ToDecimalString(_handle);
+    public override string ToString() => ToString(null);
+
+    /// <summary>Formats the integer using <c>D</c>, <c>X</c>, <c>B</c>, or the default decimal format.</summary>
+    public string ToString(string? format)
+    {
+        var numberBase = GetFormatBase(format.AsSpan());
+        var result = GmpNative.ToString(_handle, numberBase);
+        return numberBase == 16 ? result.ToUpperInvariant() : result;
+    }
+
+    /// <summary>Formats the integer into <paramref name="destination" />.</summary>
+    public bool TryFormat(
+        Span<char> destination,
+        out int charsWritten,
+        ReadOnlySpan<char> format,
+        IFormatProvider? provider = null)
+    {
+        _ = provider;
+        var text = ToString(format.IsEmpty ? null : format.ToString());
+        if (text.Length > destination.Length)
+        {
+            charsWritten = 0;
+            return false;
+        }
+
+        text.AsSpan().CopyTo(destination);
+        charsWritten = text.Length;
+        return true;
+    }
+
+    /// <summary>Exports the integer as a signed two's-complement byte array.</summary>
+    public byte[] ToByteArray(bool isBigEndian = false)
+    {
+        var sign = GmpNative.Sign(_handle);
+        if (sign == 0)
+        {
+            return [0];
+        }
+
+        return sign > 0 ? ExportPositive(isBigEndian) : ExportNegative(isBigEndian);
+    }
+
+    /// <summary>Parses an integer in base 2, 10, or 16.</summary>
+    public static GmpInteger Parse(string value, int numberBase = 10, IFormatProvider? provider = null)
+    {
+        _ = provider;
+        return new GmpInteger(CreateFromString(value, numberBase));
+    }
+
+    /// <summary>Tries to parse an integer in base 2, 10, or 16.</summary>
+    public static bool TryParse(
+        string? value,
+        out GmpInteger? result,
+        int numberBase = 10,
+        IFormatProvider? provider = null)
+    {
+        ValidateParseBase(numberBase);
+
+        if (value is null)
+        {
+            result = null;
+            return false;
+        }
+
+        try
+        {
+            result = Parse(value, numberBase, provider);
+            return true;
+        }
+        catch (FormatException)
+        {
+            result = null;
+            return false;
+        }
+    }
 
     /// <summary>Adds two integers.</summary>
     public static GmpInteger Add(GmpInteger left, GmpInteger right)
@@ -324,6 +400,216 @@ public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparabl
             result.Dispose();
             throw;
         }
+    }
+
+    private static GmpIntegerHandle CreateFromString(string value, int numberBase)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        ValidateParseBase(numberBase);
+
+        var normalized = NormalizeParseText(value, numberBase);
+        var handle = new GmpIntegerHandle();
+        try
+        {
+            if (GmpNative.SetString(handle, normalized, numberBase) != 0)
+            {
+                throw new FormatException($"The value is not a valid base-{numberBase} GMP integer.");
+            }
+
+            return handle;
+        }
+        catch
+        {
+            handle.Dispose();
+            throw;
+        }
+    }
+
+    private static string NormalizeParseText(string value, int numberBase)
+    {
+        if (value.Length == 0)
+        {
+            throw new FormatException("The value is empty.");
+        }
+
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (char.IsWhiteSpace(value[i]))
+            {
+                throw new FormatException("The value must not contain whitespace.");
+            }
+        }
+
+        var index = 0;
+        var negative = false;
+        if (value[0] == '+' || value[0] == '-')
+        {
+            negative = value[0] == '-';
+            index = 1;
+            if (index == value.Length)
+            {
+                throw new FormatException("The value does not contain digits.");
+            }
+        }
+
+        if (HasPrefix(value, index, 'x') || HasPrefix(value, index, 'X'))
+        {
+            if (numberBase != 16)
+            {
+                throw new FormatException("The 0x prefix is only valid for base 16.");
+            }
+
+            index += 2;
+        }
+        else if (HasPrefix(value, index, 'b') || HasPrefix(value, index, 'B'))
+        {
+            if (numberBase != 2)
+            {
+                throw new FormatException("The 0b prefix is only valid for base 2.");
+            }
+
+            index += 2;
+        }
+
+        if (index == value.Length)
+        {
+            throw new FormatException("The value does not contain digits.");
+        }
+
+        for (var i = index; i < value.Length; i++)
+        {
+            var digit = GetDigitValue(value[i]);
+            if (digit < 0 || digit >= numberBase)
+            {
+                throw new FormatException($"The value contains a digit that is invalid for base {numberBase}.");
+            }
+        }
+
+        return negative ? string.Concat("-", value.AsSpan(index)) : value[index..];
+    }
+
+    private static bool HasPrefix(string value, int index, char marker) =>
+        index + 1 < value.Length && value[index] == '0' && value[index + 1] == marker;
+
+    private static int GetDigitValue(char value)
+    {
+        if (value is >= '0' and <= '9')
+        {
+            return value - '0';
+        }
+
+        if (value is >= 'a' and <= 'z')
+        {
+            return value - 'a' + 10;
+        }
+
+        if (value is >= 'A' and <= 'Z')
+        {
+            return value - 'A' + 10;
+        }
+
+        return -1;
+    }
+
+    private static void ValidateParseBase(int numberBase)
+    {
+        if (numberBase is not (2 or 10 or 16))
+        {
+            throw new ArgumentOutOfRangeException(nameof(numberBase), numberBase, "Only bases 2, 10, and 16 are supported.");
+        }
+    }
+
+    private static int GetFormatBase(ReadOnlySpan<char> format)
+    {
+        if (format.IsEmpty)
+        {
+            return 10;
+        }
+
+        if (format.Length != 1)
+        {
+            throw new FormatException("Only D, X, and B formats are supported.");
+        }
+
+        return format[0] switch
+        {
+            'D' or 'd' => 10,
+            'X' or 'x' => 16,
+            'B' or 'b' => 2,
+            _ => throw new FormatException("Only D, X, and B formats are supported."),
+        };
+    }
+
+    private static void ImportSignedBytes(GmpIntegerHandle destination, ReadOnlySpan<byte> bytes, bool isBigEndian)
+    {
+        if (bytes.IsEmpty || !HasSignBit(bytes, isBigEndian))
+        {
+            GmpNative.ImportBytes(destination, bytes, isBigEndian);
+            return;
+        }
+
+        var twosComplementMagnitude = bytes.ToArray();
+        OnesComplement(twosComplementMagnitude);
+        GmpNative.ImportBytes(destination, twosComplementMagnitude, isBigEndian);
+
+        using var one = new GmpInteger(1);
+        GmpNative.Add(destination, destination, one._handle);
+        GmpNative.Negate(destination, destination);
+    }
+
+    private byte[] ExportPositive(bool isBigEndian)
+    {
+        var bytes = GmpNative.ExportBytes(_handle, isBigEndian);
+        if (bytes.Length == 0)
+        {
+            bytes = [0];
+        }
+
+        return HasSignBit(bytes, isBigEndian) ? AddSignExtension(bytes, isBigEndian, 0) : bytes;
+    }
+
+    private byte[] ExportNegative(bool isBigEndian)
+    {
+        using var absolute = Negate(this);
+        using var one = new GmpInteger(1);
+        using var minusOne = absolute - one;
+
+        var bytes = GmpNative.ExportBytes(minusOne._handle, isBigEndian);
+        if (bytes.Length == 0)
+        {
+            bytes = [0];
+        }
+
+        OnesComplement(bytes);
+        return HasSignBit(bytes, isBigEndian) ? bytes : AddSignExtension(bytes, isBigEndian, 0xFF);
+    }
+
+    private static bool HasSignBit(ReadOnlySpan<byte> bytes, bool isBigEndian) =>
+        !bytes.IsEmpty && ((isBigEndian ? bytes[0] : bytes[^1]) & 0x80) != 0;
+
+    private static void OnesComplement(Span<byte> bytes)
+    {
+        for (var i = 0; i < bytes.Length; i++)
+        {
+            bytes[i] = (byte)~bytes[i];
+        }
+    }
+
+    private static byte[] AddSignExtension(byte[] bytes, bool isBigEndian, byte extension)
+    {
+        var result = new byte[bytes.Length + 1];
+        if (isBigEndian)
+        {
+            result[0] = extension;
+            bytes.CopyTo(result.AsSpan(1));
+        }
+        else
+        {
+            bytes.CopyTo(result.AsSpan());
+            result[^1] = extension;
+        }
+
+        return result;
     }
 
     private static void ThrowIfZero(GmpInteger value)

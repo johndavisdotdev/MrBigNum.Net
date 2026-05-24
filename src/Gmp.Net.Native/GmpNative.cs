@@ -106,15 +106,16 @@ public static partial class GmpNative
     }
 
     /// <summary>
-    /// Formats <paramref name="value" /> as a base-10 string.
+    /// Formats <paramref name="value" /> as a string in the supplied base.
     /// </summary>
-    public static string ToDecimalString(GmpIntegerHandle value)
+    public static string ToString(GmpIntegerHandle value, int numberBase)
     {
         ArgumentNullException.ThrowIfNull(value);
+        ThrowIfInvalidBase(numberBase);
 
-        return WithHandle(value, static ptr =>
+        return WithHandle(value, ptr =>
         {
-            var digitCount = __gmpz_sizeinbase(ptr, 10);
+            var digitCount = __gmpz_sizeinbase(ptr, numberBase);
             var bufferLength = checked((int)digitCount + 2);
             var buffer = ArrayPool<byte>.Shared.Rent(bufferLength);
 
@@ -124,7 +125,7 @@ public static partial class GmpNative
                 {
                     fixed (byte* bufferPointer = buffer)
                     {
-                        var result = __gmpz_get_str(bufferPointer, 10, ptr);
+                        var result = __gmpz_get_str(bufferPointer, numberBase, ptr);
                         return Marshal.PtrToStringUTF8((IntPtr)result) ?? string.Empty;
                     }
                 }
@@ -133,6 +134,89 @@ public static partial class GmpNative
             {
                 ArrayPool<byte>.Shared.Return(buffer);
             }
+        });
+    }
+
+    /// <summary>
+    /// Formats <paramref name="value" /> as a base-10 string.
+    /// </summary>
+    public static string ToDecimalString(GmpIntegerHandle value) => ToString(value, 10);
+
+    /// <summary>
+    /// Imports a magnitude from bytes into <paramref name="destination" />.
+    /// </summary>
+    public static void ImportBytes(GmpIntegerHandle destination, ReadOnlySpan<byte> source, bool isBigEndian)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ObjectDisposedException.ThrowIf(destination.IsClosed, destination);
+
+        var added = false;
+        try
+        {
+            destination.DangerousAddRef(ref added);
+            unsafe
+            {
+                fixed (byte* sourcePointer = source)
+                {
+                    __gmpz_import(
+                        destination.DangerousGetHandle(),
+                        checked((nuint)source.Length),
+                        isBigEndian ? 1 : -1,
+                        1,
+                        0,
+                        0,
+                        sourcePointer);
+                }
+            }
+        }
+        finally
+        {
+            if (added)
+            {
+                destination.DangerousRelease();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Exports the magnitude of <paramref name="source" /> to bytes.
+    /// </summary>
+    public static byte[] ExportBytes(GmpIntegerHandle source, bool isBigEndian)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+
+        return WithHandle(source, sourcePointer =>
+        {
+            var bitCount = __gmpz_sizeinbase(sourcePointer, 2);
+            var bufferLength = checked((int)((bitCount + 7) / 8));
+            if (bufferLength == 0)
+            {
+                return [];
+            }
+
+            var buffer = new byte[bufferLength];
+            unsafe
+            {
+                fixed (byte* bufferPointer = buffer)
+                {
+                    nuint written;
+                    __gmpz_export(
+                        bufferPointer,
+                        &written,
+                        isBigEndian ? 1 : -1,
+                        1,
+                        0,
+                        0,
+                        sourcePointer);
+
+                    if (written < (nuint)buffer.Length)
+                    {
+                        Array.Resize(ref buffer, checked((int)written));
+                    }
+                }
+            }
+
+            return buffer;
         });
     }
 
@@ -273,6 +357,26 @@ public static partial class GmpNative
 
     [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_sizeinbase")]
     internal static partial nuint __gmpz_sizeinbase(IntPtr source, int numberBase);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_import")]
+    private static unsafe partial void __gmpz_import(
+        IntPtr destination,
+        nuint count,
+        int order,
+        nuint size,
+        int endian,
+        nuint nails,
+        byte* source);
+
+    [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_export")]
+    private static unsafe partial byte* __gmpz_export(
+        byte* destination,
+        nuint* count,
+        int order,
+        nuint size,
+        int endian,
+        nuint nails,
+        IntPtr source);
 
     [LibraryImport(LogicalLibraryName, EntryPoint = "__gmpz_cmp")]
     internal static partial int __gmpz_cmp(IntPtr left, IntPtr right);
