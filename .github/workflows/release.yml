@@ -5,6 +5,10 @@ on:
     tags:
       - 'v*'
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -160,6 +164,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish to NuGet.org
+        if: ${{ !endsWith(github.ref_name, '-dryrun') }}
         env:
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
         run: |
