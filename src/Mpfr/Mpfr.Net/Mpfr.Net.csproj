@@ -1,9 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <TargetFrameworks>net9.0</TargetFrameworks>
     <AssemblyName>Mpfr.Net</AssemblyName>
     <RootNamespace>Mpfr.Net</RootNamespace>
     <PackageId>Mpfr.Net</PackageId>
-    <Description>Placeholder managed MPFR API project for MrBigNum.Net.</Description>
+    <Description>Managed MPFR API project for MrBigNum.Net.</Description>
     <IsPackable>true</IsPackable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Mpfr.Net.Native/Mpfr.Net.Native.csproj" />
+  </ItemGroup>
 </Project>

@@ -7,18 +7,24 @@ public sealed class MpfrFloatHandle : SafeHandle
 {
     private __mpfr_struct _value;
 
-    /// <summary>Initializes a new MPFR value with the default 53-bit precision.</summary>
+    /// <summary>Initializes a new MPFR value with MPFR's process-wide default precision.</summary>
     public MpfrFloatHandle()
-        : this(precisionBits: 53)
+        : this(MpfrNative.GetDefaultPrecision())
     {
     }
 
     /// <summary>Initializes a new MPFR value with the requested precision.</summary>
     /// <param name="precisionBits">Precision in bits.</param>
     public MpfrFloatHandle(int precisionBits)
+        : this(new CLong(precisionBits))
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(precisionBits);
+    }
+
+    private MpfrFloatHandle(CLong precisionBits)
         : base(IntPtr.Zero, ownsHandle: true)
     {
-        MpfrNative.Init2(ref _value, new CLong(precisionBits));
+        MpfrNative.Init2(ref _value, precisionBits);
         SetHandle(new IntPtr(1));
     }
 
@@ -30,6 +36,13 @@ public sealed class MpfrFloatHandle : SafeHandle
         ThrowIfDisposed();
 
         return _value;
+    }
+
+    internal ref __mpfr_struct DangerousGetReference()
+    {
+        ThrowIfDisposed();
+
+        return ref _value;
     }
 
     /// <inheritdoc />
