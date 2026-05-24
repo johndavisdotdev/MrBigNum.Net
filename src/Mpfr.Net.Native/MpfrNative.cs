@@ -14,6 +14,8 @@ public static partial class MpfrNative
         MpfrNativeLibrary.EnsureRegistered();
     }
 
+    private static int s_freeCache2Availability;
+
     /// <summary>Sets MPFR's process-wide default precision for subsequent initializations.</summary>
     /// <param name="precisionBits">Precision in bits.</param>
     public static void SetDefaultPrecision(int precisionBits)
@@ -21,6 +23,39 @@ public static partial class MpfrNative
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(precisionBits);
 
         mpfr_set_default_prec(new CLong(precisionBits));
+    }
+
+    /// <summary>Gets MPFR's default precision for subsequent initializations.</summary>
+    /// <returns>The current default precision in bits.</returns>
+    public static int GetDefaultPrecision() => checked((int)GetDefaultPrecisionNative().Value.ToInt64());
+
+    /// <summary>Clears MPFR's internal caches.</summary>
+    /// <param name="cacheKind">The cache categories to clear.</param>
+    public static void FreeCache(int cacheKind)
+    {
+        if (cacheKind == 0)
+        {
+            return;
+        }
+
+        if (Volatile.Read(ref s_freeCache2Availability) < 0)
+        {
+            mpfr_free_cache();
+            return;
+        }
+
+        try
+        {
+            // mpfr_free_cache2 was added in MPFR 4.0. Older native assets only expose
+            // mpfr_free_cache, which clears all caches and has no local/global selector.
+            mpfr_free_cache2(cacheKind);
+            Volatile.Write(ref s_freeCache2Availability, 1);
+        }
+        catch (EntryPointNotFoundException)
+        {
+            Volatile.Write(ref s_freeCache2Availability, -1);
+            mpfr_free_cache();
+        }
     }
 
     /// <summary>Copies one initialized MPFR value into another.</summary>
@@ -185,7 +220,7 @@ public static partial class MpfrNative
         }
     }
 
-    internal static CLong GetDefaultPrecision() => mpfr_get_default_prec();
+    internal static CLong GetDefaultPrecisionNative() => mpfr_get_default_prec();
 
     internal static void Init2(ref __mpfr_struct value, CLong precisionBits) => mpfr_init2(ref value, precisionBits);
 
@@ -271,6 +306,12 @@ public static partial class MpfrNative
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_set_default_prec")]
     private static partial void mpfr_set_default_prec(CLong precisionBits);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_free_cache2")]
+    private static partial void mpfr_free_cache2(int cacheKind);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_free_cache")]
+    private static partial void mpfr_free_cache();
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_clear_flags")]
     private static partial void mpfr_clear_flags();
