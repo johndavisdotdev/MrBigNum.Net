@@ -3,7 +3,7 @@ using Mpir.Net.Native;
 namespace Mpir.Net;
 
 /// <summary>Represents an arbitrary-precision MPIR integer.</summary>
-public sealed class MpirInteger : IDisposable, IEquatable<MpirInteger>, IComparable<MpirInteger>
+public sealed partial class MpirInteger : IDisposable, IEquatable<MpirInteger>, IComparable<MpirInteger>, IFormattable, ISpanFormattable, IUtf8SpanFormattable, IParsable<MpirInteger>, ISpanParsable<MpirInteger>, IUtf8SpanParsable<MpirInteger>
 {
     private MpirIntegerHandle? _handle;
 

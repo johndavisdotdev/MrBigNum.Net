@@ -45,11 +45,13 @@ public sealed class MpirIntegerConversionTests
         var charSuccess = value.TryFormat(chars, out var charsWritten, "X", null);
         var byteSuccess = value.TryFormat(bytes, out var bytesWritten, "B", null);
         var smallSuccess = value.TryFormat(stackalloc char[1], out var smallWritten, "D", null);
+        var charText = chars[..charsWritten].ToString();
+        var byteText = Encoding.ASCII.GetString(bytes[..bytesWritten]);
 
         await Assert.That(charSuccess).IsTrue();
-        await Assert.That(chars[..charsWritten].ToString()).IsEqualTo("FF");
+        await Assert.That(charText).IsEqualTo("FF");
         await Assert.That(byteSuccess).IsTrue();
-        await Assert.That(Encoding.ASCII.GetString(bytes[..bytesWritten])).IsEqualTo("11111111");
+        await Assert.That(byteText).IsEqualTo("11111111");
         await Assert.That(smallSuccess).IsFalse();
         await Assert.That(smallWritten).IsEqualTo(0);
     }
@@ -101,6 +103,7 @@ public sealed class MpirIntegerConversionTests
         using var signed = new MpirInteger(long.MinValue);
         using var unsigned = new MpirInteger(ulong.MaxValue);
         using var tooLarge = MpirInteger.Parse("18446744073709551616", 10);
+        using var doubleValue = new MpirInteger(42);
         var overflowed = false;
 
         try
@@ -114,7 +117,7 @@ public sealed class MpirIntegerConversionTests
 
         await Assert.That(signed.ToInt64()).IsEqualTo(long.MinValue);
         await Assert.That(unsigned.ToUInt64()).IsEqualTo(ulong.MaxValue);
-        await Assert.That(new MpirInteger(42).ToDouble()).IsEqualTo(42D);
+        await Assert.That(doubleValue.ToDouble()).IsEqualTo(42D);
         await Assert.That(overflowed).IsTrue();
     }
 }
