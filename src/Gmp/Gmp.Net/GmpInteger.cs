@@ -10,6 +10,8 @@ public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparabl
 {
     private readonly GmpIntegerHandle _handle;
 
+    internal GmpIntegerHandle Handle => _handle;
+
     /// <summary>Initializes a new integer with value zero.</summary>
     public GmpInteger()
     {
@@ -83,7 +85,7 @@ public sealed class GmpInteger : IDisposable, IEquatable<GmpInteger>, IComparabl
         }
     }
 
-    private GmpInteger(GmpIntegerHandle handle)
+    internal GmpInteger(GmpIntegerHandle handle)
     {
         _handle = handle;
     }
