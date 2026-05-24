@@ -506,111 +506,164 @@ public sealed partial class MpfrFloat : IFloatingPointIeee754<MpfrFloat>
     }
 
     /// <inheritdoc />
-    public static MpfrFloat Acos(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Acos));
+    public static MpfrFloat Acos(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Acos, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat AcosPi(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(AcosPi));
+    public static MpfrFloat AcosPi(MpfrFloat x)
+    {
+        using var radians = Acos(x);
+        using var pi = Pi;
+        return Divide(radians, pi);
+    }
 
     /// <inheritdoc />
-    public static MpfrFloat Acosh(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Acosh));
+    public static MpfrFloat Acosh(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Acosh, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Asin(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Asin));
+    public static MpfrFloat Asin(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Asin, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat AsinPi(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(AsinPi));
+    public static MpfrFloat AsinPi(MpfrFloat x)
+    {
+        using var radians = Asin(x);
+        using var pi = Pi;
+        return Divide(radians, pi);
+    }
 
     /// <inheritdoc />
-    public static MpfrFloat Asinh(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Asinh));
+    public static MpfrFloat Asinh(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Asinh, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Atan(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Atan));
+    public static MpfrFloat Atan(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Atan, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Atan2(MpfrFloat y, MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Atan2));
+    public static MpfrFloat Atan2(MpfrFloat y, MpfrFloat x) => CreateBinaryResult(y, x, DefaultRounding, MpfrNative.Atan2, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Atan2Pi(MpfrFloat y, MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Atan2Pi));
+    public static MpfrFloat Atan2Pi(MpfrFloat y, MpfrFloat x)
+    {
+        using var radians = Atan2(y, x);
+        using var pi = Pi;
+        return Divide(radians, pi);
+    }
 
     /// <inheritdoc />
-    public static MpfrFloat AtanPi(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(AtanPi));
+    public static MpfrFloat AtanPi(MpfrFloat x)
+    {
+        using var radians = Atan(x);
+        using var pi = Pi;
+        return Divide(radians, pi);
+    }
 
     /// <inheritdoc />
-    public static MpfrFloat Atanh(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Atanh));
+    public static MpfrFloat Atanh(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Atanh, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Cbrt(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Cbrt));
+    public static MpfrFloat Cbrt(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Cbrt, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Cos(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Cos));
+    public static MpfrFloat Cos(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Cos, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Cosh(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Cosh));
+    public static MpfrFloat Cosh(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Cosh, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat CosPi(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(CosPi));
+    public static MpfrFloat CosPi(MpfrFloat x)
+    {
+        using var pi = Pi;
+        using var scaled = Multiply(x, pi);
+        return Cos(scaled);
+    }
 
     /// <inheritdoc />
-    public static MpfrFloat Exp(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Exp));
+    public static MpfrFloat Exp(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Exp, out _);
+
+    /// <summary>Computes <c>exp(x)-1</c> for <paramref name="x" />.</summary>
+    public static MpfrFloat Expm1(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Expm1, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Exp10(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Exp10));
+    public static MpfrFloat Exp10(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Exp10, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Exp2(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Exp2));
+    public static MpfrFloat Exp2(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Exp2, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Hypot(MpfrFloat x, MpfrFloat y) => ThrowJoh334<MpfrFloat>(nameof(Hypot));
+    public static MpfrFloat Hypot(MpfrFloat x, MpfrFloat y) => CreateBinaryResult(x, y, DefaultRounding, MpfrNative.Hypot, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Log(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Log));
+    public static MpfrFloat Log(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Log, out _);
+
+    /// <summary>Computes <c>log(1+x)</c> for <paramref name="x" />.</summary>
+    public static MpfrFloat Log1p(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Log1p, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Log(MpfrFloat x, MpfrFloat newBase) => ThrowJoh334<MpfrFloat>(nameof(Log));
+    public static MpfrFloat Log(MpfrFloat x, MpfrFloat newBase)
+    {
+        using var numerator = Log(x);
+        using var denominator = Log(newBase);
+        return Divide(numerator, denominator);
+    }
 
     /// <inheritdoc />
-    public static MpfrFloat Log10(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Log10));
+    public static MpfrFloat Log10(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Log10, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Log2(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Log2));
+    public static MpfrFloat Log2(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Log2, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Pow(MpfrFloat x, MpfrFloat y) => ThrowJoh334<MpfrFloat>(nameof(Pow));
+    public static MpfrFloat Pow(MpfrFloat x, MpfrFloat y) => CreateBinaryResult(x, y, DefaultRounding, MpfrNative.Pow, out _);
 
     /// <inheritdoc />
     public static MpfrFloat RootN(MpfrFloat x, int n)
     {
-        return n switch
+        if (n == 0)
         {
-            1 => new MpfrFloat(x),
-            2 => Sqrt(x),
-            _ => ThrowJoh334<MpfrFloat>(nameof(RootN)),
-        };
+            return NaN;
+        }
+
+        if (n < 0)
+        {
+            using var positiveRoot = CreateRootNResult(x, (uint)-(long)n);
+            using var one = One;
+            return Divide(one, positiveRoot);
+        }
+
+        return CreateRootNResult(x, (uint)n);
     }
 
     /// <inheritdoc />
-    public static MpfrFloat Sin(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Sin));
+    public static MpfrFloat Sin(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Sin, out _);
 
     /// <inheritdoc />
-    public static (MpfrFloat Sin, MpfrFloat Cos) SinCos(MpfrFloat x) => ThrowJoh334<(MpfrFloat, MpfrFloat)>(nameof(SinCos));
+    public static (MpfrFloat Sin, MpfrFloat Cos) SinCos(MpfrFloat x) => (Sin(x), Cos(x));
 
     /// <inheritdoc />
-    public static (MpfrFloat SinPi, MpfrFloat CosPi) SinCosPi(MpfrFloat x) => ThrowJoh334<(MpfrFloat, MpfrFloat)>(nameof(SinCosPi));
+    public static (MpfrFloat SinPi, MpfrFloat CosPi) SinCosPi(MpfrFloat x) => (SinPi(x), CosPi(x));
 
     /// <inheritdoc />
-    public static MpfrFloat Sinh(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Sinh));
+    public static MpfrFloat Sinh(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Sinh, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat SinPi(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(SinPi));
+    public static MpfrFloat SinPi(MpfrFloat x)
+    {
+        using var pi = Pi;
+        using var scaled = Multiply(x, pi);
+        return Sin(scaled);
+    }
 
     /// <inheritdoc />
-    public static MpfrFloat Tan(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Tan));
+    public static MpfrFloat Tan(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Tan, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat Tanh(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(Tanh));
+    public static MpfrFloat Tanh(MpfrFloat x) => CreateUnaryResult(x, DefaultRounding, MpfrNative.Tanh, out _);
 
     /// <inheritdoc />
-    public static MpfrFloat TanPi(MpfrFloat x) => ThrowJoh334<MpfrFloat>(nameof(TanPi));
+    public static MpfrFloat TanPi(MpfrFloat x)
+    {
+        using var pi = Pi;
+        using var scaled = Multiply(x, pi);
+        return Tan(scaled);
+    }
 
     private static MpfrFloat CreateEulerNumber()
     {
@@ -636,6 +689,14 @@ public sealed partial class MpfrFloat : IFloatingPointIeee754<MpfrFloat>
     }
 
     private static MpfrFloat CreatePowerOfTen(int digits) => new("1" + new string('0', digits));
+
+    private static MpfrFloat CreateRootNResult(MpfrFloat value, uint root)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        var result = new MpfrFloat();
+        _ = MpfrNative.RootNUnsigned(result._handle, value._handle, root, ToNativeRounding(DefaultRounding));
+        return result;
+    }
 
     private BigInteger GetExponentInteger()
     {
@@ -701,12 +762,6 @@ public sealed partial class MpfrFloat : IFloatingPointIeee754<MpfrFloat>
         var result = new MpfrFloat();
         _ = operation(result._handle, value._handle);
         return result;
-    }
-
-    private static T ThrowJoh334<T>(string memberName)
-    {
-        // JOH-334 owns MPFR transcendental coverage; the IFloatingPointIeee754 members are explicit opt-outs until that task lands.
-        throw new NotSupportedException($"MpfrFloat.{memberName} is tracked by JOH-334 and is not implemented in JOH-335.");
     }
 
     private static bool TryParseCore(string? text, out MpfrFloat result)

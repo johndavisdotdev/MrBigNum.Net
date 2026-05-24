@@ -193,6 +193,82 @@ public sealed class MpfrFloatTests
     }
 
     [Test]
+    [Arguments(53)]
+    [Arguments(256)]
+    public async Task TranscendentalsSatisfyCoreIdentitiesAtPrecision(int precisionBits)
+    {
+        var result = RunOnDedicatedThread(() =>
+        {
+            var original = MpfrEnvironment.DefaultPrecision;
+            try
+            {
+                MpfrEnvironment.DefaultPrecision = precisionBits;
+                using var zero = new MpfrFloat(0L);
+                using var one = new MpfrFloat(1L);
+                using var four = new MpfrFloat(4L);
+                using var pi = MpfrFloat.Pi;
+                using var quarterPi = MpfrFloat.Divide(pi, four);
+                using var sine = MpfrFloat.Sin(quarterPi);
+                using var cosine = MpfrFloat.Cos(quarterPi);
+                using var sineSquared = sine * sine;
+                using var cosineSquared = cosine * cosine;
+                using var identity = sineSquared + cosineSquared;
+                using var expZero = MpfrFloat.Exp(zero);
+                using var logOne = MpfrFloat.Log(one);
+                using var tangent = MpfrFloat.Tan(quarterPi);
+
+                return (Identity: identity.ToDouble(), ExpZero: expZero.ToDouble(), LogOne: logOne.ToDouble(), TanQuarterPi: tangent.ToDouble());
+            }
+            finally
+            {
+                MpfrEnvironment.DefaultPrecision = original;
+            }
+        });
+
+        await AssertClose(result.Identity, 1D, 1E-12);
+        await Assert.That(result.ExpZero).IsEqualTo(1D);
+        await Assert.That(result.LogOne).IsEqualTo(0D);
+        await AssertClose(result.TanQuarterPi, 1D, 1E-12);
+    }
+
+    [Test]
+    public async Task TranscendentalFamiliesExposeExpectedSentinelValues()
+    {
+        using var zero = new MpfrFloat(0L);
+        using var one = new MpfrFloat(1L);
+        using var two = new MpfrFloat(2L);
+        using var three = new MpfrFloat(3L);
+        using var four = new MpfrFloat(4L);
+        using var eight = new MpfrFloat(8L);
+        using var hundred = MpfrFloat.Exp10(two);
+        using var expm1Zero = MpfrFloat.Expm1(zero);
+        using var log1pZero = MpfrFloat.Log1p(zero);
+        using var sinhZero = zero.Sinh(MpfrRounding.RNDN, out var sinhTernary);
+        using var coshZero = zero.Cosh();
+        using var tanhZero = zero.Tanh();
+        using var asinhZero = zero.Asinh();
+        using var acosOne = one.Acos();
+        using var atan2Zero = zero.Atan2(one);
+        using var hypot = three.Hypot(four);
+        using var cbrt = eight.Cbrt();
+        using var exp2 = MpfrFloat.Exp2(three);
+
+        await Assert.That(sinhTernary).IsEqualTo(0);
+        await Assert.That(sinhZero.ToDouble()).IsEqualTo(0D);
+        await Assert.That(coshZero.ToDouble()).IsEqualTo(1D);
+        await Assert.That(tanhZero.ToDouble()).IsEqualTo(0D);
+        await Assert.That(asinhZero.ToDouble()).IsEqualTo(0D);
+        await Assert.That(acosOne.ToDouble()).IsEqualTo(0D);
+        await Assert.That(atan2Zero.ToDouble()).IsEqualTo(0D);
+        await Assert.That(hypot.ToDouble()).IsEqualTo(5D);
+        await Assert.That(cbrt.ToDouble()).IsEqualTo(2D);
+        await Assert.That(exp2.ToDouble()).IsEqualTo(8D);
+        await Assert.That(hundred.ToDouble()).IsEqualTo(100D);
+        await Assert.That(expm1Zero.ToDouble()).IsEqualTo(0D);
+        await Assert.That(log1pZero.ToDouble()).IsEqualTo(0D);
+    }
+
+    [Test]
     public async Task GenericRoundMatchesMidpointRoundingModes()
     {
         using var positiveTie = new MpfrFloat("2.5");
@@ -298,6 +374,11 @@ public sealed class MpfrFloatTests
         }
 
         return result!;
+    }
+
+    private static async Task AssertClose(double actual, double expected, double tolerance)
+    {
+        await Assert.That(Math.Abs(actual - expected)).IsLessThan(tolerance);
     }
 
     private static async Task AssertNoFlags(MpfrFlagsSnapshot snapshot)

@@ -186,6 +186,252 @@ public static partial class MpfrNative
         return mpfr_exp(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
     }
 
+    /// <summary>Computes the arc cosine of an initialized MPFR value.</summary>
+    public static int Acos(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_acos(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the inverse hyperbolic cosine of an initialized MPFR value.</summary>
+    public static int Acosh(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_acosh(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the arc sine of an initialized MPFR value.</summary>
+    public static int Asin(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_asin(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the inverse hyperbolic sine of an initialized MPFR value.</summary>
+    public static int Asinh(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_asinh(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the arc tangent of an initialized MPFR value.</summary>
+    public static int Atan(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_atan(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the two-argument arc tangent of initialized MPFR values.</summary>
+    public static int Atan2(MpfrFloatHandle destination, MpfrFloatHandle y, MpfrFloatHandle x, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(y);
+        ArgumentNullException.ThrowIfNull(x);
+
+        return mpfr_atan2(ref destination.DangerousGetReference(), ref y.DangerousGetReference(), ref x.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the inverse hyperbolic tangent of an initialized MPFR value.</summary>
+    public static int Atanh(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_atanh(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the cube root of an initialized MPFR value.</summary>
+    public static int Cbrt(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_cbrt(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the cosine of an initialized MPFR value.</summary>
+    public static int Cos(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_cos(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the hyperbolic cosine of an initialized MPFR value.</summary>
+    public static int Cosh(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_cosh(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the base-2 exponential of an initialized MPFR value.</summary>
+    public static int Exp2(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_exp2(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the base-10 exponential of an initialized MPFR value.</summary>
+    public static int Exp10(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_exp10(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes exp(x)-1 for an initialized MPFR value.</summary>
+    public static int Expm1(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_expm1(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the gamma function of an initialized MPFR value.</summary>
+    public static int Gamma(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_gamma(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the hypotenuse of initialized MPFR values.</summary>
+    public static int Hypot(MpfrFloatHandle destination, MpfrFloatHandle x, MpfrFloatHandle y, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(x);
+        ArgumentNullException.ThrowIfNull(y);
+
+        return mpfr_hypot(ref destination.DangerousGetReference(), ref x.DangerousGetReference(), ref y.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the natural logarithm of an initialized MPFR value.</summary>
+    public static int Log(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_log(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the base-2 logarithm of an initialized MPFR value.</summary>
+    public static int Log2(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_log2(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the base-10 logarithm of an initialized MPFR value.</summary>
+    public static int Log10(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_log10(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes log(1+x) for an initialized MPFR value.</summary>
+    public static int Log1p(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_log1p(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the logarithm of the absolute gamma function of an initialized MPFR value.</summary>
+    public static int LogGamma(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode, out int sign)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_lgamma(ref destination.DangerousGetReference(), out sign, ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Raises one initialized MPFR value to another initialized MPFR value.</summary>
+    public static int Pow(MpfrFloatHandle destination, MpfrFloatHandle value, MpfrFloatHandle exponent, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(value);
+        ArgumentNullException.ThrowIfNull(exponent);
+
+        return mpfr_pow(ref destination.DangerousGetReference(), ref value.DangerousGetReference(), ref exponent.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the unsigned integer n-th root of an initialized MPFR value.</summary>
+    public static int RootNUnsigned(MpfrFloatHandle destination, MpfrFloatHandle source, uint root, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_rootn_ui(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), new CULong(root), roundingMode);
+    }
+
+    /// <summary>Computes the sine of an initialized MPFR value.</summary>
+    public static int Sin(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_sin(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the hyperbolic sine of an initialized MPFR value.</summary>
+    public static int Sinh(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_sinh(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the tangent of an initialized MPFR value.</summary>
+    public static int Tan(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_tan(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the hyperbolic tangent of an initialized MPFR value.</summary>
+    public static int Tanh(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_tanh(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
+    /// <summary>Computes the digamma function of an initialized MPFR value.</summary>
+    public static int Digamma(MpfrFloatHandle destination, MpfrFloatHandle source, int roundingMode)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(source);
+
+        return mpfr_digamma(ref destination.DangerousGetReference(), ref source.DangerousGetReference(), roundingMode);
+    }
+
     /// <summary>Computes a fused multiply-add operation.</summary>
     public static int FusedMultiplyAdd(MpfrFloatHandle destination, MpfrFloatHandle left, MpfrFloatHandle right, MpfrFloatHandle addend, int roundingMode)
     {
@@ -463,6 +709,87 @@ public static partial class MpfrNative
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_exp")]
     private static partial int mpfr_exp(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_acos")]
+    private static partial int mpfr_acos(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_acosh")]
+    private static partial int mpfr_acosh(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_asin")]
+    private static partial int mpfr_asin(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_asinh")]
+    private static partial int mpfr_asinh(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_atan")]
+    private static partial int mpfr_atan(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_atan2")]
+    private static partial int mpfr_atan2(ref __mpfr_struct destination, ref __mpfr_struct y, ref __mpfr_struct x, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_atanh")]
+    private static partial int mpfr_atanh(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_cbrt")]
+    private static partial int mpfr_cbrt(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_cos")]
+    private static partial int mpfr_cos(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_cosh")]
+    private static partial int mpfr_cosh(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_exp2")]
+    private static partial int mpfr_exp2(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_exp10")]
+    private static partial int mpfr_exp10(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_expm1")]
+    private static partial int mpfr_expm1(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_gamma")]
+    private static partial int mpfr_gamma(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_hypot")]
+    private static partial int mpfr_hypot(ref __mpfr_struct destination, ref __mpfr_struct x, ref __mpfr_struct y, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_log")]
+    private static partial int mpfr_log(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_log2")]
+    private static partial int mpfr_log2(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_log10")]
+    private static partial int mpfr_log10(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_log1p")]
+    private static partial int mpfr_log1p(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_lgamma")]
+    private static partial int mpfr_lgamma(ref __mpfr_struct destination, out int sign, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_pow")]
+    private static partial int mpfr_pow(ref __mpfr_struct destination, ref __mpfr_struct value, ref __mpfr_struct exponent, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_rootn_ui")]
+    private static partial int mpfr_rootn_ui(ref __mpfr_struct destination, ref __mpfr_struct source, CULong root, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_sin")]
+    private static partial int mpfr_sin(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_sinh")]
+    private static partial int mpfr_sinh(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_tan")]
+    private static partial int mpfr_tan(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_tanh")]
+    private static partial int mpfr_tanh(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
+
+    [LibraryImport(LibraryName, EntryPoint = "mpfr_digamma")]
+    private static partial int mpfr_digamma(ref __mpfr_struct destination, ref __mpfr_struct source, int roundingMode);
 
     [LibraryImport(LibraryName, EntryPoint = "mpfr_fma")]
     private static partial int mpfr_fma(ref __mpfr_struct destination, ref __mpfr_struct left, ref __mpfr_struct right, ref __mpfr_struct addend, int roundingMode);
