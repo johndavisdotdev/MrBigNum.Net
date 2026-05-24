@@ -48,7 +48,7 @@ public sealed partial class MpirInteger : IDisposable, IEquatable<MpirInteger>, 
         MpirNative.Set(Handle, value.Handle);
     }
 
-    private MpirIntegerHandle Handle => _handle ?? throw new ObjectDisposedException(nameof(MpirInteger));
+    internal MpirIntegerHandle Handle => _handle ?? throw new ObjectDisposedException(nameof(MpirInteger));
 
     /// <inheritdoc />
     public void Dispose()
